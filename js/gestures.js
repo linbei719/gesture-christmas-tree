@@ -98,6 +98,11 @@ function predictWebcam() {
  * 这样手离摄像头远近不同也能稳定识别。
  */
 function processGestures(result) {
+    if (STATE.introPlaying) {
+        setStatus('开场动画播放中');
+        return;
+    }
+
     if (!result.landmarks?.length) {
         STATE.hand.detected = false;
         setStatus('未检测到手');

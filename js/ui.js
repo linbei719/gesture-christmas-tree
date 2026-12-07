@@ -12,20 +12,36 @@ let statusEl = null;
 let debugEl = null;
 let onboardingEl = null;
 
-export function initUI() {
+let controlsEl = null;
+let hideTimer = 0;
+let camDrag = null;
+
+export function initUI({ onReplay } = {}) {
     statusEl = document.getElementById('status-info');
     debugEl = document.getElementById('debug-info');
     onboardingEl = document.getElementById('onboarding');
+    controlsEl = document.querySelector('.controls-wrapper');
 
     document.getElementById('file-input').addEventListener('change', handleImageUpload);
     document.getElementById('folder-input').addEventListener('change', handleImageUpload);
     document.getElementById('save-btn').addEventListener('click', onSave);
     document.getElementById('help-btn').addEventListener('click', () => toggleOnboarding(true));
     document.getElementById('onboarding-close').addEventListener('click', () => toggleOnboarding(false));
+    document.getElementById('replay-btn').addEventListener('click', () => {
+        if (STATE.introPlaying) return;
+        suspendGuide();
+        if (onReplay) onReplay();
+    });
 
     window.addEventListener('keydown', onKeyDown);
+    setupControlAutoHide();
+    setupCameraDrag();
+}
 
-    if (!isDemoMode() && !hasSeenOnboarding()) toggleOnboarding(true);
+/** 开场结束：亮出按钮，第一次进入再弹出引导。 */
+export function onIntroFinished(firstPlay) {
+    revealControls();
+    if (firstPlay && !isDemoMode() && !hasSeenOnboarding()) toggleOnboarding(true);
 }
 
 /* ---------- 首次引导 ---------- */
@@ -37,6 +53,10 @@ function hasSeenOnboarding() {
     } catch {
         return false;
     }
+}
+
+function suspendGuide() {
+    if (onboardingEl) onboardingEl.hidden = true;
 }
 
 function toggleOnboarding(show) {
@@ -119,6 +139,105 @@ export function setStatus(text) {
 /** 手势原始数值，只有按过 D 才可见。 */
 export function setDebug(text) {
     if (debugEl) debugEl.textContent = text;
+}
+
+const HIDE_MS = 3000;
+const CAM_KEY = 'gesture-tree:webcam-pos';
+
+function revealControls() {
+    if (!controlsEl || isDemoMode()) return;
+    controlsEl.classList.remove('controls-hidden');
+    window.clearTimeout(hideTimer);
+    hideTimer = window.setTimeout(() => {
+        controlsEl.classList.add('controls-hidden');
+    }, HIDE_MS);
+}
+
+function setupControlAutoHide() {
+    const canvas = document.getElementById('canvas-container');
+    let down = null;
+
+    canvas.addEventListener('pointerdown', (e) => {
+        if (e.button !== undefined && e.button !== 0) return;
+        down = { x: e.clientX, y: e.clientY, id: e.pointerId };
+    });
+    canvas.addEventListener('pointerup', (e) => {
+        if (!down || down.id !== e.pointerId) return;
+        const dx = e.clientX - down.x;
+        const dy = e.clientY - down.y;
+        down = null;
+        if (STATE.introPlaying || isDemoMode()) return;
+        if (dx * dx + dy * dy > 64) return;
+        revealControls();
+    });
+    canvas.addEventListener('pointercancel', () => { down = null; });
+}
+
+function setupCameraDrag() {
+    const wrapper = document.getElementById('webcam-wrapper');
+    if (!wrapper) return;
+    restoreCameraPosition(wrapper);
+
+    wrapper.addEventListener('pointerdown', (e) => {
+        if (e.button !== undefined && e.button !== 0) return;
+        const rect = wrapper.getBoundingClientRect();
+        camDrag = {
+            id: e.pointerId,
+            x: e.clientX,
+            y: e.clientY,
+            left: rect.left,
+            top: rect.top,
+        };
+        wrapper.classList.add('is-dragging');
+        wrapper.setPointerCapture(e.pointerId);
+        e.preventDefault();
+        e.stopPropagation();
+    });
+
+    wrapper.addEventListener('pointermove', (e) => {
+        if (!camDrag || camDrag.id !== e.pointerId) return;
+        const left = camDrag.left + (e.clientX - camDrag.x);
+        const top = camDrag.top + (e.clientY - camDrag.y);
+        placeCamera(wrapper, left, top);
+        e.preventDefault();
+        e.stopPropagation();
+    });
+
+    const end = (e) => {
+        if (!camDrag || (e && camDrag.id !== e.pointerId)) return;
+        camDrag = null;
+        wrapper.classList.remove('is-dragging');
+        try {
+            const rect = wrapper.getBoundingClientRect();
+            sessionStorage.setItem(CAM_KEY, JSON.stringify({ left: rect.left, top: rect.top }));
+        } catch {
+            // 隐私模式写不进 sessionStorage 也没关系，这一次拖动仍然有效
+        }
+    };
+    wrapper.addEventListener('pointerup', end);
+    wrapper.addEventListener('pointercancel', end);
+}
+
+function restoreCameraPosition(wrapper) {
+    try {
+        const saved = JSON.parse(sessionStorage.getItem(CAM_KEY) || 'null');
+        if (!saved || !Number.isFinite(saved.left) || !Number.isFinite(saved.top)) return;
+        placeCamera(wrapper, saved.left, saved.top);
+    } catch {
+        // 没有存过位置就用样式表里的默认位置
+    }
+}
+
+function placeCamera(wrapper, left, top) {
+    const rect = wrapper.getBoundingClientRect();
+    const maxLeft = Math.max(8, window.innerWidth - rect.width - 8);
+    const maxTop = Math.max(8, window.innerHeight - rect.height - 8);
+    const x = Math.min(maxLeft, Math.max(8, left));
+    const y = Math.min(maxTop, Math.max(8, top));
+    wrapper.style.right = 'auto';
+    wrapper.style.bottom = 'auto';
+    wrapper.style.left = `${x}px`;
+    wrapper.style.top = `${y}px`;
 }
 
 export function hideLoader() {

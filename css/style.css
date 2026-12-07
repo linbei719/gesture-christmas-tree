@@ -82,6 +82,20 @@ h1 {
     font-family: "Noto Serif SC", "Songti SC", "STSong", "PingFang SC", serif;
     opacity: 0.96;
     text-align: center;
+    transition: opacity 0.9s ease;
+}
+
+body.intro-active h1 {
+    opacity: 0;
+}
+
+body.intro-active.intro-title h1 {
+    opacity: 0.96;
+}
+
+body.intro-active .controls-wrapper {
+    opacity: 0;
+    pointer-events: none;
 }
 
 /* ============ 控制按钮 ============ */
@@ -128,6 +142,11 @@ h1 {
     box-shadow: 0 0 18px rgba(244, 190, 210, 0.75);
 }
 
+.controls-wrapper.controls-hidden {
+    opacity: 0;
+    pointer-events: none;
+}
+
 .hint-text {
     color: rgba(120, 72, 90, 0.72);
     font-size: 11px;
@@ -156,10 +175,16 @@ input[type='file'] {
     box-shadow: 0 0 20px rgba(0, 0, 0, 0.9);
     border-radius: 4px;
     overflow: hidden;
-    pointer-events: none;
+    pointer-events: auto;
+    cursor: grab;
+    touch-action: none;
     z-index: 50;
     background: #000;
     transition: opacity 0.5s ease;
+}
+
+#webcam-wrapper.is-dragging {
+    cursor: grabbing;
 }
 
 #webcam {
@@ -167,6 +192,7 @@ input[type='file'] {
     height: 100%;
     object-fit: cover;
     transform: scaleX(-1); /* 镜像，符合照镜子的直觉 */
+    pointer-events: none;
 }
 
 /* 状态条：默认只在摄像头预览下方显示一行简短提示 */
@@ -245,11 +271,12 @@ input[type='file'] {
     .hint-text { text-align: center; }
 
     #webcam-wrapper {
-        width: 140px;
-        height: 105px;
-        bottom: auto;
-        top: 20px;
-        left: 20px;
+        width: 108px;
+        height: 81px;
+        top: auto;
+        left: auto;
+        right: 12px;
+        bottom: 196px;
     }
 }
 

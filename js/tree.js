@@ -100,6 +100,10 @@ function makeInstancedMesh(geometry, material, count) {
  * 就会看到它的侧面，变成一块没有形状的金片。做成 billboard 之后，
  * 无论树怎么转、用户怎么拖动视角，星星都保持完整的五角形。
  */
+export function getStar() {
+    return star;
+}
+
 export function updateStar() {
     if (!star) return;
 

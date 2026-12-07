@@ -2,8 +2,8 @@
  * 单个粒子的行为：在「树形」「散开」「聚焦」三种目标位置之间插值。
  */
 import * as THREE from 'three';
-import { CONFIG } from './config.js';
-import { camera, mainGroup, clock } from './scene.js';
+import { CONFIG, STATE } from './config.js';
+import { camera, controls, mainGroup, clock } from './scene.js';
 import { damp } from './utils.js';
 
 /**
@@ -15,9 +15,8 @@ import { damp } from './utils.js';
 const _tmpScale = new THREE.Vector3();
 const _tmpTarget = new THREE.Vector3();
 const _invMatrix = new THREE.Matrix4();
-
-/** FOCUS 模式下被选中照片飞到的位置（世界坐标）。 */
-const FOCUS_WORLD_POS = new THREE.Vector3(0, 2, 35);
+const _camDir = new THREE.Vector3();
+const _focusWorld = new THREE.Vector3();
 
 export const particleSystem = [];
 
@@ -46,6 +45,8 @@ export class Particle {
 
         this.posTree = new THREE.Vector3();
         this.posScatter = new THREE.Vector3();
+        this.posIntro = new THREE.Vector3();
+        this.introT = 0;
         this.baseScale = mesh.scale.x;
 
         const speedMult = type === 'PHOTO' ? 0.3 : 2.0;
@@ -92,13 +93,15 @@ export class Particle {
     }
 
     update(dt, mode, focusTargetMesh) {
+        if (STATE.introPlaying && !this.isDust && this.applyIntro(dt)) return;
+
         const isFocused = mode === 'FOCUS' && this.mesh === focusTargetMesh;
 
         let target;
         if (isFocused) {
-            // 把世界坐标换算回 mainGroup 的局部坐标，这样树怎么转照片都停在镜头前
-            _invMatrix.copy(mainGroup.matrixWorld).invert();
-            target = _tmpTarget.copy(FOCUS_WORLD_POS).applyMatrix4(_invMatrix);
+            // 照片必须落在「当前镜头前方」，不能用一个写死的世界坐标。
+            // 用户转过视角或拉近拉远之后，旧的 (0, 2, 35) 会跑到画面外面。
+            target = this.focusPointInGroup();
         } else if (mode === 'SCATTER' || mode === 'FOCUS') {
             target = this.posScatter;
         } else {
@@ -144,8 +147,62 @@ export class Particle {
             return this.baseScale * settle * twinkle;
         }
         if (mode === 'SCATTER' && this.type === 'PHOTO') return this.baseScale * 2.5;
-        if (mode === 'FOCUS') return isFocused ? 4.5 : this.baseScale * 0.8;
+        if (mode === 'FOCUS') {
+            if (!isFocused) return this.baseScale * 0.8;
+            const dist = controls
+                ? camera.position.distanceTo(controls.target)
+                : 40;
+            return THREE.MathUtils.clamp(dist * 0.09, 1.7, 4.4);
+        }
         return this.baseScale;
+    }
+
+    /**
+     * 开场：先藏在螺旋上，星星经过后现身，再飞回树上的位置。
+     * @returns {boolean} 已自行写好变换，调用方不用再算
+     */
+    applyIntro(dt) {
+        if (this.type === 'PHOTO') {
+            this.mesh.scale.setScalar(0.001);
+            return true;
+        }
+
+        const reveal = STATE.introReveal;
+        const assemble = STATE.introAssemble;
+        const seen = reveal >= this.introT - 0.02;
+        if (!seen && assemble <= 0) {
+            this.mesh.position.copy(this.posIntro);
+            this.mesh.scale.setScalar(0.001);
+            this.writeInstance();
+            return true;
+        }
+
+        _tmpTarget.lerpVectors(this.posIntro, this.posTree, assemble);
+        this.mesh.position.lerp(_tmpTarget, damp(assemble > 0 ? 2.4 : 6, dt));
+        const shown = seen ? 0.22 + 0.78 * assemble : 0;
+        this.mesh.scale.lerp(_tmpScale.setScalar(this.baseScale * shown), damp(4, dt));
+        this.writeInstance();
+        return true;
+    }
+
+    /** 镜头前方的一点，换算成 mainGroup 的局部坐标。 */
+    focusPointInGroup() {
+        camera.updateMatrixWorld();
+        camera.getWorldDirection(_camDir);
+        const dist = controls
+            ? camera.position.distanceTo(controls.target)
+            : _camDir.length() || 40;
+        const ahead = THREE.MathUtils.clamp(dist * 0.36, 6.5, 14);
+        _focusWorld.copy(camera.position).addScaledVector(_camDir, ahead);
+        mainGroup.updateMatrixWorld(true);
+        _invMatrix.copy(mainGroup.matrixWorld).invert();
+        return _tmpTarget.copy(_focusWorld).applyMatrix4(_invMatrix);
+    }
+
+    writeInstance() {
+        if (!this.instanced) return;
+        this.mesh.updateMatrix();
+        this.instanced.mesh.setMatrixAt(this.instanced.index, this.mesh.matrix);
     }
 }
 
