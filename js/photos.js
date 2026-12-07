@@ -3,6 +3,7 @@
  */
 import * as THREE from 'three';
 import { CONFIG } from './config.js';
+import { isViewerPage } from './title.js';
 import { mainGroup } from './scene.js';
 import { Particle, particleSystem } from './particle.js';
 import { createPlaceholderTexture } from './utils.js';
@@ -45,6 +46,9 @@ export function photoCount() {
  * manifest.json：文件不存在就静默回退到示例图。
  */
 export async function loadInitialPhotos() {
+    // 观看页只展示分享来的照片。没有分享数据时不挂示例图，免得被当成创作者的照片。
+    if (isViewerPage()) return;
+
     const local = await readManifest();
 
     if (local.length) {

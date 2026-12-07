@@ -6,8 +6,8 @@
  * 弹窗也常被拦，所以在页面里展开图片，让用户长按保存。
  */
 import { composer, renderer } from './scene.js';
+import { getCustomTitle } from './title.js';
 
-const TITLE = '圣诞快乐';
 const WATERMARK = 'linbei719.github.io/gesture-christmas-tree';
 
 /**
@@ -118,7 +118,7 @@ function drawTitle(ctx, width, height) {
     gradient.addColorStop(0, '#fffaf3');
     gradient.addColorStop(1, '#f3d7a4');
     ctx.fillStyle = gradient;
-    ctx.fillText(TITLE, width / 2, (48 + 56) * scale);
+    ctx.fillText(getCustomTitle(), width / 2, (48 + 56) * scale);
 
     ctx.shadowBlur = 0;
     ctx.letterSpacing = '0px';

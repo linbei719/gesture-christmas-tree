@@ -5,6 +5,7 @@ import { STATE } from './config.js';
 import { handleImageUpload } from './photos.js';
 import { saveImage } from './capture.js';
 import { isDemoMode } from './demo.js';
+import { applyCustomTitle, getCustomTitle, isViewerPage } from './title.js';
 
 const SEEN_KEY = 'grand-luxury-tree:onboarded';
 
@@ -32,6 +33,17 @@ export function initUI({ onReplay } = {}) {
         suspendGuide();
         if (onReplay) onReplay();
     });
+
+    const titleInput = document.getElementById('title-input');
+    if (titleInput && !isViewerPage()) {
+        titleInput.value = getCustomTitle();
+        titleInput.addEventListener('input', () => {
+            applyCustomTitle(titleInput.value, { persist: Boolean(titleInput.value.trim()), fallback: false });
+        });
+        titleInput.addEventListener('blur', () => {
+            titleInput.value = applyCustomTitle(titleInput.value, { persist: true, fallback: true });
+        });
+    }
 
     window.addEventListener('keydown', onKeyDown);
     setupControlAutoHide();

@@ -11,6 +11,7 @@ import { initGestures } from './gestures.js';
 import { initUI, hideLoader, setStatus, onIntroFinished } from './ui.js';
 import { initDemo, isDemoMode, updateDemo } from './demo.js';
 import { startIntro, replayIntro, updateIntro } from './intro.js';
+import { initTitle } from './title.js';
 import { particleSystem } from './particle.js';
 
 function boot() {
@@ -28,6 +29,7 @@ function boot() {
     createDust();
     createSnow();
     initPhotos();
+    initTitle();
     initUI({ onReplay: () => replayIntro() });
 
     // 开场要在第一帧之前开始，避免先闪出一棵已经长好的树。

@@ -7,3 +7,12 @@
     font-display: swap;
     src: url("./noto-serif-sc-500.woff2") format("woff2");
 }
+
+@font-face {
+    font-family: "Noto Serif SC";
+    font-style: normal;
+    font-weight: 400 700;
+    font-display: swap;
+    src: url("./noto-serif-sc-extra.woff2") format("woff2");
+    unicode-range: U+4e49, U+5b9a, U+6807, U+770b, U+7801, U+81ea, U+89c2, U+9875-9876, U+9898;
+}
