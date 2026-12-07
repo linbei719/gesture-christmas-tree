@@ -6,7 +6,7 @@
 export const CONFIG = {
     colors: {
         bg: 0xf3d5e4,            // 暮色粉，WebGL 背景贴图之外的底色
-        fog: 0xf0c8d6,
+        fog: 0xe7b4c8,
         blush: 0xf09ab4,
         rose: 0xe07a9a,
         mint: 0x7dccb0,

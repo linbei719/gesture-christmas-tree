@@ -43,12 +43,12 @@ export function createSkyTexture() {
     canvas.height = 512;
     const ctx = canvas.getContext('2d');
     const gradient = ctx.createLinearGradient(0, 0, 0, 512);
-    gradient.addColorStop(0.0, '#b5a4e6');
-    gradient.addColorStop(0.22, '#d4b4e4');
-    gradient.addColorStop(0.48, '#f2c3d6');
-    gradient.addColorStop(0.68, '#f6cbb4');
-    gradient.addColorStop(0.84, '#f4d5e2');
-    gradient.addColorStop(1.0, '#f8e6ee');
+    gradient.addColorStop(0.0, '#8f78d4');
+    gradient.addColorStop(0.2, '#c49ad8');
+    gradient.addColorStop(0.42, '#f0a8c4');
+    gradient.addColorStop(0.62, '#f6b08a');
+    gradient.addColorStop(0.82, '#f3c4d4');
+    gradient.addColorStop(1.0, '#f6d5e4');
     ctx.fillStyle = gradient;
     ctx.fillRect(0, 0, 4, 512);
 

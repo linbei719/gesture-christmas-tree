@@ -2,8 +2,8 @@
 body {
     margin: 0;
     overflow: hidden;
-    background: linear-gradient(#b5a4e6 0%, #f2c3d6 48%, #f6cbb4 72%, #f8e6ee 100%);
-    background-color: #f2c3d6;
+    background: linear-gradient(#8f78d4 0%, #f0a8c4 46%, #f6b08a 68%, #f6d5e4 100%);
+    background-color: #f0a8c4;
     font-family: "Noto Serif SC", "Songti SC", "STSong", "PingFang SC", "Microsoft YaHei", serif;
 }
 
@@ -378,6 +378,44 @@ input[type='file'] {
 .onboarding-start {
     margin: 0 auto;
     min-width: 160px;
+}
+
+#save-sheet {
+    position: absolute;
+    inset: 0;
+    z-index: 120;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+    box-sizing: border-box;
+    background: rgba(90, 60, 90, 0.45);
+}
+
+#save-sheet[hidden] {
+    display: none;
+}
+
+.save-sheet-card {
+    width: min(420px, 100%);
+    padding: 16px 16px 20px;
+    border-radius: 18px;
+    background: rgba(255, 247, 250, 0.96);
+    text-align: center;
+}
+
+.save-sheet-card p {
+    margin: 0 0 12px;
+    color: #8d5364;
+    letter-spacing: 0.12em;
+}
+
+.save-sheet-card img {
+    display: block;
+    width: 100%;
+    height: auto;
+    border-radius: 12px;
+    margin-bottom: 14px;
 }
 
 @keyframes fade-in {
