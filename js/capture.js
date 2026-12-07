@@ -1,8 +1,9 @@
 /**
  * 把当前画面导出成一张可以直接发出去的图片。
  *
- * 用户把自己的照片挂上树之后，最自然的下一步就是截图分享 —— 与其让他们
- * 用系统截图拍到一堆按钮，不如直接给一张干净的、带标题的成品图。
+ * WebGL 的绘图缓冲会在交出控制权后被清掉，所以取像素必须和 composer.render()
+ * 留在同一次点击里，中间不能 await。iPhone Safari 又不认 <a download>，
+ * 弹窗也常被拦，所以在页面里展开图片，让用户长按保存。
  */
 import { composer, renderer } from './scene.js';
 
@@ -10,57 +11,94 @@ const TITLE = '圣诞快乐';
 const WATERMARK = 'linbei719.github.io/gesture-christmas-tree';
 
 /**
- * @returns {Promise<boolean>} 是否成功触发保存
+ * @returns {Promise<boolean>} 是否成功把图片交给用户
  */
 export async function saveImage() {
-    const gl = renderer.domElement;
+    const url = captureDataUrl();
+    if (!url) return false;
 
-    // WebGL 默认会在合成后清空绘制缓冲，所以必须在同一个任务里先重绘再取像素
-    composer.render();
-
-    try {
-        await document.fonts.load('500 64px "Noto Serif SC"');
-    } catch {
-        // 字体没载上就用系统中文回退，标题仍然能画出来
+    if (isIOS()) {
+        showSaveSheet(url);
+        return true;
     }
+
+    clickDownload(url, filename());
+    return true;
+}
+
+function captureDataUrl() {
+    const gl = renderer.domElement;
+    composer.render();
 
     const canvas = document.createElement('canvas');
     canvas.width = gl.width;
     canvas.height = gl.height;
-    const ctx = canvas.getContext('2d');
-
+    const ctx = canvas.getContext('2d', { alpha: false });
     ctx.drawImage(gl, 0, 0);
+
+    if (isCanvasBlank(ctx, canvas.width, canvas.height)) {
+        composer.render();
+        ctx.drawImage(gl, 0, 0);
+    }
+    if (isCanvasBlank(ctx, canvas.width, canvas.height)) return '';
+
     drawTitle(ctx, canvas.width, canvas.height);
-
-    const blob = await new Promise((resolve) => canvas.toBlob(resolve, 'image/png'));
-    if (!blob) return false;
-
-    const url = URL.createObjectURL(blob);
-    const stamp = new Date().toISOString().slice(0, 19).replace(/[:T]/g, '-');
-    const filename = `christmas-tree-${stamp}.png`;
-
-    // 不能用 `'download' in link` 做特性检测 —— 这个属性在所有浏览器上都存在，
-    // 包括那些会直接忽略它的 iOS Safari，所以分支永远走不到 else。
-    // 只能认平台：iOS 上直接开新标签，让用户长按保存。
-    const opened = isIOS() ? window.open(url, '_blank') : clickDownload(url, filename);
-
-    // 给浏览器一点时间读完 blob 再释放
-    setTimeout(() => URL.revokeObjectURL(url), 10000);
-
-    // 弹窗被拦截时如实返回 false，不然界面会显示「已保存」但其实什么也没发生
-    return Boolean(opened);
+    return canvas.toDataURL('image/png');
 }
 
-function clickDownload(url, filename) {
-    const link = document.createElement('a');
-    link.download = filename;
-    link.href = url;
-    link.click();
+function isCanvasBlank(ctx, width, height) {
+    const pts = [
+        [width * 0.5, height * 0.45],
+        [width * 0.5, height * 0.7],
+        [width * 0.3, height * 0.3],
+    ];
+    for (const [x, y] of pts) {
+        const p = ctx.getImageData(x | 0, y | 0, 1, 1).data;
+        if (p[3] > 8 && (p[0] + p[1] + p[2]) > 12) return false;
+    }
     return true;
 }
 
+function filename() {
+    const stamp = new Date().toISOString().slice(0, 19).replace(/[:T]/g, '-');
+    return `christmas-tree-${stamp}.png`;
+}
+
+function clickDownload(url, name) {
+    const link = document.createElement('a');
+    link.download = name;
+    link.href = url;
+    link.rel = 'noopener';
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+}
+
+function showSaveSheet(url) {
+    let sheet = document.getElementById('save-sheet');
+    if (!sheet) {
+        sheet = document.createElement('div');
+        sheet.id = 'save-sheet';
+        sheet.innerHTML = [
+            '<div class="save-sheet-card">',
+            '<p>长按图片保存</p>',
+            '<img alt="圣诞快乐">',
+            '<button type="button" class="upload-btn" id="save-sheet-close">关闭</button>',
+            '</div>',
+        ].join('');
+        document.body.appendChild(sheet);
+        sheet.querySelector('#save-sheet-close').addEventListener('click', () => {
+            sheet.hidden = true;
+        });
+        sheet.addEventListener('click', (event) => {
+            if (event.target === sheet) sheet.hidden = true;
+        });
+    }
+    sheet.querySelector('img').src = url;
+    sheet.hidden = false;
+}
+
 function isIOS() {
-    // iPadOS 13 起 userAgent 伪装成 Mac，得靠触摸点数量再确认一次
     const ua = navigator.userAgent;
     return /iPad|iPhone|iPod/.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1);
 }

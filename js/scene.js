@@ -29,16 +29,22 @@ export function initScene() {
 
     scene = new THREE.Scene();
     scene.background = createSkyTexture();
-    scene.fog = new THREE.FogExp2(CONFIG.colors.fog, 0.008);
+    scene.fog = new THREE.FogExp2(CONFIG.colors.fog, 0.0055);
 
     camera = new THREE.PerspectiveCamera(42, window.innerWidth / window.innerHeight, 0.1, 1000);
     camera.position.set(0, 0.5, CONFIG.camera.z);
 
-    renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, powerPreference: 'high-performance' });
+    renderer = new THREE.WebGLRenderer({
+        antialias: true,
+        alpha: true,
+        powerPreference: 'high-performance',
+        // iOS 会在下一帧清掉绘图缓冲。保留它，保存图片时才读得到画面。
+        preserveDrawingBuffer: true,
+    });
     renderer.setSize(window.innerWidth, window.innerHeight);
     renderer.setPixelRatio(Math.min(window.devicePixelRatio, CONFIG.render.pixelRatio));
     renderer.toneMapping = THREE.ReinhardToneMapping;
-    renderer.toneMappingExposure = 1.02;
+    renderer.toneMappingExposure = 1.1;
     container.appendChild(renderer.domElement);
 
     mainGroup = new THREE.Group();
@@ -61,27 +67,27 @@ function setupEnvironment() {
 }
 
 function setupLights() {
-    scene.add(new THREE.AmbientLight(0xfff1f5, 0.62));
+    scene.add(new THREE.AmbientLight(0xfff4f7, 0.78));
 
-    const innerLight = new THREE.PointLight(0xffe4c8, 0.45, 22);
+    const innerLight = new THREE.PointLight(0xffe0c0, 0.85, 26);
     innerLight.position.set(0, 4, 1);
     mainGroup.add(innerLight);
 
-    const starLight = new THREE.PointLight(0xfff3cc, 0.45, 14);
+    const starLight = new THREE.PointLight(0xfff6d0, 1.35, 18);
     starLight.position.set(0, CONFIG.particles.treeHeight / 2 + 0.35, 0);
     mainGroup.add(starLight);
 
-    const spotWarm = new THREE.SpotLight(0xffd5c4, 180);
+    const spotWarm = new THREE.SpotLight(0xffc8b0, 340);
     spotWarm.position.set(16, 26, 34);
     spotWarm.angle = 0.7;
     spotWarm.penumbra = 0.85;
     scene.add(spotWarm);
 
-    const spotLilac = new THREE.SpotLight(0xd9c8ff, 120);
+    const spotLilac = new THREE.SpotLight(0xd4c0ff, 220);
     spotLilac.position.set(-22, 14, -16);
     scene.add(spotLilac);
 
-    const fill = new THREE.DirectionalLight(0xfff6ee, 0.45);
+    const fill = new THREE.DirectionalLight(0xfff3ea, 0.7);
     fill.position.set(0, 10, 40);
     scene.add(fill);
 }
@@ -112,9 +118,9 @@ function setupPostProcessing() {
         new THREE.Vector2(window.innerWidth, window.innerHeight),
         0.45, 0.55, 0.85
     );
-    bloomPass.threshold = 0.9;
-    bloomPass.strength = 0.28;
-    bloomPass.radius = 0.45;
+    bloomPass.threshold = 0.82;
+    bloomPass.strength = 0.4;
+    bloomPass.radius = 0.48;
 
     composer = new EffectComposer(renderer);
     composer.addPass(new RenderPass(scene, camera));

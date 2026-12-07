@@ -15,6 +15,7 @@ let snowSystem = null;
 let bokehSystem = null;
 let dropletMesh = null;
 let dropletStrings = null;
+let dropletGlow = null;
 let dropletBases = null;
 /**
  * 每片雪花的下落速度与摆动幅度。
@@ -35,7 +36,7 @@ export function createSnow() {
         positions[i * 3 + 1] = THREE.MathUtils.randFloatSpread(AREA.y);
         positions[i * 3 + 2] = THREE.MathUtils.randFloatSpread(AREA.z);
 
-        fallSpeeds[i] = 1.6 + Math.random() * 2.8;
+        fallSpeeds[i] = 0.9 + Math.random() * 1.6;
         swayAmounts[i] = 0.8 + Math.random() * 1.6;
     }
 
@@ -58,7 +59,7 @@ export function createSnow() {
     geometry.setAttribute('color', new THREE.BufferAttribute(colors, 3));
 
     const material = new THREE.PointsMaterial({
-        size: 1.65,
+        size: 2.35,
         map: createPetalTexture(),
         vertexColors: true,
         transparent: true,
@@ -107,8 +108,8 @@ function createDroplets() {
         color: 0xfff7fb,
         roughness: 0.12,
         metalness: 0.12,
-        emissive: 0xf6e6ff,
-        emissiveIntensity: 0.28,
+        emissive: 0xffe8ff,
+        emissiveIntensity: 0.9,
         envMapIntensity: 1.1,
     });
     dropletMesh = new THREE.InstancedMesh(geo, mat, DROPLET_COUNT);
@@ -149,6 +150,21 @@ function createDroplets() {
     );
     dropletStrings.frustumCulled = false;
     scene.add(dropletStrings);
+
+    const glowPositions = new Float32Array(DROPLET_COUNT * 3);
+    const glowGeo = new THREE.BufferGeometry();
+    glowGeo.setAttribute('position', new THREE.BufferAttribute(glowPositions, 3));
+    dropletGlow = new THREE.Points(glowGeo, new THREE.PointsMaterial({
+        color: 0xfff4ea,
+        size: 1.55,
+        map: createGlowTexture(),
+        transparent: true,
+        opacity: 0.85,
+        blending: THREE.AdditiveBlending,
+        depthWrite: false,
+    }));
+    dropletGlow.frustumCulled = false;
+    scene.add(dropletGlow);
 }
 
 function updateDroplets() {
@@ -178,6 +194,15 @@ function updateDroplets() {
     }
     dropletMesh.instanceMatrix.needsUpdate = true;
     dropletStrings.geometry.attributes.position.needsUpdate = true;
+    if (dropletGlow) {
+        const glow = dropletGlow.geometry.attributes.position.array;
+        for (let i = 0; i < DROPLET_COUNT; i++) {
+            glow[i * 3] = lines[i * 6 + 3];
+            glow[i * 3 + 1] = lines[i * 6 + 4];
+            glow[i * 3 + 2] = lines[i * 6 + 5];
+        }
+        dropletGlow.geometry.attributes.position.needsUpdate = true;
+    }
 }
 
 function createBokeh() {

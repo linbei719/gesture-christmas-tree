@@ -22,9 +22,10 @@ let onDone = null;
 let firstPlay = true;
 let restPos = null;
 let ribbon = null;
-let dust = null;
 let ribbonMat = null;
-let dustMat = null;
+let fallMesh = null;
+let fallMat = null;
+let fallState = null;
 
 export function isIntroRunning() {
     return running;
@@ -67,9 +68,10 @@ function begin() {
     star.position.copy(helixPoint(0));
     star.scale.setScalar(0.001);
     ribbon.visible = true;
-    dust.visible = true;
-    ribbonMat.opacity = 0.9;
-    dustMat.opacity = 0.85;
+    fallMesh.visible = true;
+    ribbonMat.opacity = 0.75;
+    fallMat.opacity = 0.95;
+    resetFall();
 }
 
 export function updateIntro(dt) {
@@ -90,6 +92,8 @@ export function updateIntro(dt) {
         star.position.copy(helixPoint(0));
         star.scale.setScalar(k);
         writeRibbon(0);
+        spawnFall(star.position, Math.max(8, Math.round(dt * 80)));
+        stepFall(dt);
     } else if (elapsed < revealEnd) {
         const k = ease((elapsed - APPEAR) / SPIRAL);
         STATE.introReveal = k;
@@ -97,6 +101,8 @@ export function updateIntro(dt) {
         star.position.copy(helixPoint(k));
         star.scale.setScalar(1);
         writeRibbon(k);
+        spawnFall(star.position, Math.max(4, Math.round(dt * 150)));
+        stepFall(dt);
     } else if (elapsed < assembleEnd) {
         const k = ease((elapsed - revealEnd) / ASSEMBLE);
         STATE.introReveal = 1;
@@ -104,16 +110,18 @@ export function updateIntro(dt) {
         star.position.copy(restPos);
         star.scale.setScalar(1);
         const fade = 1 - k;
-        ribbonMat.opacity = 0.9 * fade;
-        dustMat.opacity = 0.85 * fade;
+        ribbonMat.opacity = 0.75 * fade;
+        fallMat.opacity = 0.95 * fade;
         writeRibbon(1);
+        stepFall(dt);
     } else if (elapsed < titleEnd) {
         STATE.introReveal = 1;
         STATE.introAssemble = 1;
         star.position.copy(restPos);
         document.body.classList.add('intro-title');
         ribbonMat.opacity = 0;
-        dustMat.opacity = 0;
+        fallMat.opacity = Math.max(0, fallMat.opacity - dt * 0.8);
+        stepFall(dt);
     } else {
         finish();
     }
@@ -130,7 +138,7 @@ function finish() {
         star.scale.setScalar(1);
     }
     if (ribbon) ribbon.visible = false;
-    if (dust) dust.visible = false;
+    if (fallMesh) fallMesh.visible = false;
     if (controls) controls.enabled = true;
     document.body.classList.remove('intro-active');
     document.body.classList.add('intro-title');
@@ -158,15 +166,107 @@ function helixPoint(t) {
     return _helix.set(Math.cos(a) * r, y, Math.sin(a) * r);
 }
 
+const FALL_N = 640;
+const FALL_COLORS = [
+    [1.0, 0.72, 0.82],
+    [1.0, 0.94, 0.86],
+    [0.98, 0.78, 0.62],
+    [0.9, 0.78, 1.0],
+    [1.0, 0.86, 0.55],
+];
+
 function ensureRibbon() {
     if (ribbon) return;
-    const count = 220;
-    ribbon = makeTrail(count, 0.22, 0xfff1c9);
-    dust = makeTrail(count, 0.09, 0xfff6ea);
+    ribbon = makeTrail(180, 0.16, 0xfff3d4);
     ribbonMat = ribbon.material;
-    dustMat = dust.material;
     mainGroup.add(ribbon);
-    mainGroup.add(dust);
+    ensureFall();
+}
+
+function ensureFall() {
+    const positions = new Float32Array(FALL_N * 3);
+    const colors = new Float32Array(FALL_N * 3);
+    positions.fill(0);
+    for (let i = 0; i < FALL_N; i++) positions[i * 3 + 1] = -80;
+    const geometry = new THREE.BufferGeometry();
+    geometry.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+    geometry.setAttribute('color', new THREE.BufferAttribute(colors, 3));
+    fallMat = new THREE.PointsMaterial({
+        size: 0.34,
+        map: null,
+        vertexColors: true,
+        transparent: true,
+        opacity: 0.95,
+        depthWrite: false,
+        blending: THREE.AdditiveBlending,
+    });
+    fallMesh = new THREE.Points(geometry, fallMat);
+    fallMesh.frustumCulled = false;
+    mainGroup.add(fallMesh);
+    fallState = {
+        cursor: 0,
+        px: new Float32Array(FALL_N),
+        py: new Float32Array(FALL_N),
+        pz: new Float32Array(FALL_N),
+        vx: new Float32Array(FALL_N),
+        vy: new Float32Array(FALL_N),
+        vz: new Float32Array(FALL_N),
+        age: new Float32Array(FALL_N),
+        life: new Float32Array(FALL_N),
+    };
+    resetFall();
+}
+
+function resetFall() {
+    if (!fallState) return;
+    fallState.age.fill(1);
+    fallState.life.fill(1);
+    const pos = fallMesh.geometry.attributes.position.array;
+    for (let i = 0; i < FALL_N; i++) {
+        fallState.py[i] = -80;
+        pos[i * 3 + 1] = -80;
+    }
+    fallMesh.geometry.attributes.position.needsUpdate = true;
+}
+
+function spawnFall(origin, count) {
+    const s = fallState;
+    const col = fallMesh.geometry.attributes.color;
+    for (let n = 0; n < count; n++) {
+        const i = s.cursor++ % FALL_N;
+        s.px[i] = origin.x + (Math.random() - 0.5) * 0.7;
+        s.py[i] = origin.y + (Math.random() - 0.5) * 0.35;
+        s.pz[i] = origin.z + (Math.random() - 0.5) * 0.7;
+        s.vx[i] = (Math.random() - 0.5) * 1.3;
+        s.vy[i] = -(1.4 + Math.random() * 3.2);
+        s.vz[i] = (Math.random() - 0.5) * 1.3;
+        s.age[i] = 0;
+        s.life[i] = 1.5 + Math.random() * 1.7;
+        const c = FALL_COLORS[(s.cursor + n) % FALL_COLORS.length];
+        col.setXYZ(i, c[0], c[1], c[2]);
+    }
+    col.needsUpdate = true;
+}
+
+function stepFall(dt) {
+    const s = fallState;
+    const pos = fallMesh.geometry.attributes.position.array;
+    for (let i = 0; i < FALL_N; i++) {
+        if (s.age[i] >= s.life[i]) {
+            pos[i * 3 + 1] = -80;
+            continue;
+        }
+        s.age[i] += dt;
+        s.vy[i] -= 1.1 * dt;
+        s.px[i] += s.vx[i] * dt;
+        s.py[i] += s.vy[i] * dt;
+        s.pz[i] += s.vz[i] * dt;
+        const sway = Math.sin(s.age[i] * 3 + i) * 0.15;
+        pos[i * 3] = s.px[i] + sway;
+        pos[i * 3 + 1] = s.py[i];
+        pos[i * 3 + 2] = s.pz[i];
+    }
+    fallMesh.geometry.attributes.position.needsUpdate = true;
 }
 
 function makeTrail(count, size, color) {
@@ -190,7 +290,6 @@ function makeTrail(count, size, color) {
 
 function writeRibbon(t) {
     writeTrail(ribbon, t, 0);
-    writeTrail(dust, t, 0.35);
 }
 
 function writeTrail(points, t, spin) {

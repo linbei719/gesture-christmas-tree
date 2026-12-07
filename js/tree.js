@@ -20,22 +20,22 @@ export function createTree() {
     };
 
     const mat = {
-        blush: softMat(CONFIG.colors.blush, 0xe888a4, 0.05),
-        mint: softMat(CONFIG.colors.mint, 0x6ec4a6, 0.04),
-        lilac: softMat(CONFIG.colors.lilac, 0xb494e0, 0.05),
+        blush: softMat(CONFIG.colors.blush, 0xe07098, 0.14),
+        mint: softMat(CONFIG.colors.mint, 0x5fbfa0, 0.1),
+        lilac: softMat(CONFIG.colors.lilac, 0xa888e0, 0.14),
         pearl: new THREE.MeshPhysicalMaterial({
             color: CONFIG.colors.pearl,
             roughness: 0.32,
             metalness: 0.04,
             clearcoat: 0.45,
             clearcoatRoughness: 0.35,
-            emissive: 0xffe4ee,
-            emissiveIntensity: 0.04,
-            envMapIntensity: 0.35,
+            emissive: 0xffd0e4,
+            emissiveIntensity: 0.12,
+            envMapIntensity: 0.55,
         }),
-        gold: softMat(CONFIG.colors.paleGold, 0xe8c278, 0.1, 0.38, 0.28),
-        blossom: softMat(CONFIG.colors.blossom, 0xff7eaa, 0.2, 0.42, 0.03),
-        flower: softMat(0xffd0e0, 0xff9bb8, 0.14, 0.45, 0.04),
+        gold: softMat(CONFIG.colors.paleGold, 0xf0c56a, 0.28, 0.32, 0.35),
+        blossom: softMat(CONFIG.colors.blossom, 0xff6b9a, 0.26, 0.36, 0.04),
+        flower: softMat(0xffc4da, 0xff8aaf, 0.2, 0.4, 0.05),
     };
 
     // 每种装饰物的出现权重，加起来是 1。方块、珍珠、发光花球和花瓣混在一起。
@@ -110,7 +110,7 @@ export function updateStar() {
     star.lookAt(camera.position);
 
     // 轻微的明暗呼吸，让树顶不至于死板
-    star.material.emissiveIntensity = 0.55 + 0.22 * Math.sin(clock.elapsedTime * 1.4);
+    star.material.emissiveIntensity = 0.9 + 0.28 * Math.sin(clock.elapsedTime * 1.4);
 }
 
 function createStar() {
@@ -140,7 +140,7 @@ function createStar() {
 
     const material = new THREE.MeshStandardMaterial({
         color: 0xfff6d8,
-        emissive: 0xffe3a0, emissiveIntensity: 0.55,
+        emissive: 0xffe7a2, emissiveIntensity: 0.95,
         metalness: 0.28, roughness: 0.2,
         envMapIntensity: 0.7,
     });
