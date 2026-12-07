@@ -81,6 +81,12 @@ export const STATE = {
     hand: { detected: false, x: 0, y: 0 },
     rotation: { x: 0, y: 0 },
     userControllingCamera: false,  // 鼠标拖拽期间暂停自转
+    /** 开场动画播放中：手势不要改形态，照片先别飞出来。 */
+    introPlaying: false,
+    /** 星星沿螺旋走到哪，0–1。 */
+    introReveal: 0,
+    /** 粒子从螺旋飞回树身的进度，0–1。 */
+    introAssemble: 0,
 };
 
 /**

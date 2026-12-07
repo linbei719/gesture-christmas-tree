@@ -8,8 +8,9 @@ import { createSnow, updateSnow } from './snow.js';
 import { initPhotos, loadInitialPhotos } from './photos.js';
 import { updateParticles } from './particle.js';
 import { initGestures } from './gestures.js';
-import { initUI, hideLoader, setStatus } from './ui.js';
+import { initUI, hideLoader, setStatus, onIntroFinished } from './ui.js';
 import { initDemo, isDemoMode, updateDemo } from './demo.js';
+import { startIntro, replayIntro, updateIntro } from './intro.js';
 import { particleSystem } from './particle.js';
 
 function boot() {
@@ -27,7 +28,12 @@ function boot() {
     createDust();
     createSnow();
     initPhotos();
-    initUI();
+    initUI({ onReplay: () => replayIntro() });
+
+    // 开场要在第一帧之前开始，避免先闪出一棵已经长好的树。
+    if (!isDemoMode()) {
+        startIntro({ onDone: ({ firstPlay }) => onIntroFinished(firstPlay) });
+    }
 
     // 关键：先让画面动起来再做别的。
     // 旧版本要 await 完 MediaPipe 才调 animate()，模型下载失败就是一片永久黑屏。
@@ -57,6 +63,7 @@ function animate() {
     const dt = Math.min(clock.getDelta(), 0.1); // 切回标签页时 dt 会很大，钳一下防止粒子瞬移
 
     updateDemo(dt, pickRandomPhoto);
+    updateIntro(dt);
     updateRotation(dt);
 
     // 必须在 updateParticles 之前刷新：FOCUS 模式要把世界坐标换算回 mainGroup
@@ -74,6 +81,8 @@ function animate() {
 
 /** 手势散开时由手的位置驱动旋转，否则缓慢自转。 */
 function updateRotation(dt) {
+    if (STATE.introPlaying) return;
+
     if (STATE.mode === 'SCATTER' && STATE.hand.detected) {
         const targetY = STATE.hand.x * Math.PI * 0.9;
         const targetX = STATE.hand.y * Math.PI * 0.25;
