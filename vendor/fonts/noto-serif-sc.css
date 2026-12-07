@@ -1,0 +1,9 @@
+/* Noto Serif SC, weight 500, subset of the characters this page draws.
+   SIL Open Font License. Source files: https://github.com/notofonts/noto-cjk */
+@font-face {
+    font-family: "Noto Serif SC";
+    font-style: normal;
+    font-weight: 400 700;
+    font-display: swap;
+    src: url("./noto-serif-sc-500.woff2") format("woff2");
+}

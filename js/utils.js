@@ -36,6 +36,66 @@ export function createCaneTexture() {
     return texture;
 }
 
+/** 竖向暮色：薰衣草、腮红、桃粉，底部淡到云色。 */
+export function createSkyTexture() {
+    const canvas = document.createElement('canvas');
+    canvas.width = 4;
+    canvas.height = 512;
+    const ctx = canvas.getContext('2d');
+    const gradient = ctx.createLinearGradient(0, 0, 0, 512);
+    gradient.addColorStop(0.0, '#b5a4e6');
+    gradient.addColorStop(0.22, '#d4b4e4');
+    gradient.addColorStop(0.48, '#f2c3d6');
+    gradient.addColorStop(0.68, '#f6cbb4');
+    gradient.addColorStop(0.84, '#f4d5e2');
+    gradient.addColorStop(1.0, '#f8e6ee');
+    ctx.fillStyle = gradient;
+    ctx.fillRect(0, 0, 4, 512);
+
+    const texture = new THREE.CanvasTexture(canvas);
+    texture.colorSpace = THREE.SRGBColorSpace;
+    return texture;
+}
+
+/** 扁长花瓣，给飘落的点精灵用。 */
+export function createPetalTexture() {
+    const canvas = document.createElement('canvas');
+    canvas.width = 64;
+    canvas.height = 64;
+    const ctx = canvas.getContext('2d');
+    ctx.translate(32, 36);
+    ctx.rotate(-0.35);
+    const gradient = ctx.createRadialGradient(0, -6, 1, 0, 0, 24);
+    gradient.addColorStop(0, 'rgba(255,245,248,1)');
+    gradient.addColorStop(0.45, 'rgba(255,186,206,0.95)');
+    gradient.addColorStop(1, 'rgba(255,186,206,0)');
+    ctx.fillStyle = gradient;
+    ctx.beginPath();
+    ctx.ellipse(0, 0, 11, 20, 0, 0, Math.PI * 2);
+    ctx.fill();
+
+    const texture = new THREE.CanvasTexture(canvas);
+    texture.colorSpace = THREE.SRGBColorSpace;
+    return texture;
+}
+
+/** 软边光斑。 */
+export function createGlowTexture() {
+    const canvas = document.createElement('canvas');
+    canvas.width = 64;
+    canvas.height = 64;
+    const ctx = canvas.getContext('2d');
+    const gradient = ctx.createRadialGradient(32, 32, 0, 32, 32, 32);
+    gradient.addColorStop(0, 'rgba(255,255,255,0.9)');
+    gradient.addColorStop(0.35, 'rgba(255,255,255,0.35)');
+    gradient.addColorStop(1, 'rgba(255,255,255,0)');
+    ctx.fillStyle = gradient;
+    ctx.fillRect(0, 0, 64, 64);
+    const texture = new THREE.CanvasTexture(canvas);
+    texture.colorSpace = THREE.SRGBColorSpace;
+    return texture;
+}
+
 /** 生成一个软边圆点，用作雪花贴图。 */
 export function createSnowflakeTexture() {
     const canvas = document.createElement('canvas');
@@ -66,35 +126,32 @@ export function createPlaceholderTexture(index) {
     canvas.height = size;
     const ctx = canvas.getContext('2d');
 
-    const hue = (index * 47) % 360;
+    const hues = [340, 160, 270, 20, 310];
+    const hue = hues[index % hues.length];
     const gradient = ctx.createLinearGradient(0, 0, size, size);
-    gradient.addColorStop(0, `hsl(${hue}, 45%, 24%)`);
-    gradient.addColorStop(1, `hsl(${(hue + 40) % 360}, 50%, 12%)`);
+    gradient.addColorStop(0, `hsl(${hue}, 55%, 86%)`);
+    gradient.addColorStop(1, `hsl(${(hue + 24) % 360}, 45%, 74%)`);
     ctx.fillStyle = gradient;
     ctx.fillRect(0, 0, size, size);
 
-    // 一颗简单的六角雪花
-    ctx.strokeStyle = 'rgba(255, 228, 160, 0.75)';
-    ctx.lineWidth = 6;
-    ctx.lineCap = 'round';
-    ctx.translate(size / 2, size / 2);
-    for (let i = 0; i < 6; i++) {
-        ctx.rotate(Math.PI / 3);
+    ctx.translate(size / 2, size / 2 - 8);
+    ctx.fillStyle = 'rgba(255, 248, 242, 0.9)';
+    for (let i = 0; i < 5; i++) {
+        ctx.rotate((Math.PI * 2) / 5);
         ctx.beginPath();
-        ctx.moveTo(0, 0);
-        ctx.lineTo(0, -70);
-        ctx.moveTo(0, -45);
-        ctx.lineTo(-20, -62);
-        ctx.moveTo(0, -45);
-        ctx.lineTo(20, -62);
-        ctx.stroke();
+        ctx.ellipse(0, -36, 16, 28, 0, 0, Math.PI * 2);
+        ctx.fill();
     }
+    ctx.beginPath();
+    ctx.fillStyle = 'rgba(246, 214, 170, 0.95)';
+    ctx.arc(0, 0, 14, 0, Math.PI * 2);
+    ctx.fill();
     ctx.setTransform(1, 0, 0, 1, 0, 0);
 
-    ctx.fillStyle = 'rgba(255, 228, 160, 0.85)';
-    ctx.font = '500 20px ui-monospace, Menlo, monospace';
+    ctx.fillStyle = 'rgba(120, 72, 88, 0.8)';
+    ctx.font = '500 22px "Noto Serif SC", "Songti SC", "Microsoft YaHei", sans-serif';
     ctx.textAlign = 'center';
-    ctx.fillText('YOUR PHOTO HERE', size / 2, size - 28);
+    ctx.fillText('在此放入照片', size / 2, size - 28);
 
     const texture = new THREE.CanvasTexture(canvas);
     texture.colorSpace = THREE.SRGBColorSpace;

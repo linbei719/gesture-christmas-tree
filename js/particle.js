@@ -68,12 +68,13 @@ export class Particle {
         }
 
         const h = CONFIG.particles.treeHeight;
-        let t = Math.pow(Math.random(), 0.8);
+        // 指数大于 1，把更多装饰留在宽的下半段，避免树尖挤、树根空
+        let t = Math.pow(Math.random(), 1.15);
         const y = t * h - h / 2;
 
-        const rMax = Math.max(CONFIG.particles.treeRadius * (1.0 - t), 0.5);
+        const rMax = Math.max(CONFIG.particles.treeRadius * (1.0 - t), 0.45);
         const angle = t * 50 * Math.PI + Math.random() * Math.PI;
-        const r = rMax * (0.8 + Math.random() * 0.4);
+        const r = rMax * (0.25 + 0.75 * Math.sqrt(Math.random()));
 
         this.posTree.set(Math.cos(angle) * r, y, Math.sin(angle) * r);
     }
@@ -114,11 +115,14 @@ export class Particle {
             if (this.type === 'PHOTO') {
                 this.mesh.lookAt(0, this.mesh.position.y, 0);
                 this.mesh.rotateY(Math.PI);
-            } else {
+            } else if (this.type !== 'FLOWER') {
                 const k = damp(1.0, dt);
                 this.mesh.rotation.x = THREE.MathUtils.lerp(this.mesh.rotation.x, 0, k);
                 this.mesh.rotation.z = THREE.MathUtils.lerp(this.mesh.rotation.z, 0, k);
-                this.mesh.rotation.y += 0.5 * dt;
+                this.mesh.rotation.y += 0.35 * dt;
+            } else {
+                // 花朵保持随机构图，只慢慢自转，避免转成一条没有花瓣的边
+                this.mesh.rotation.y += 0.2 * dt;
             }
         }
 
@@ -134,9 +138,10 @@ export class Particle {
 
     targetScale(mode, isFocused) {
         if (this.isDust) {
-            // 金尘只在散开时出现，聚成树时缩到 0 藏起来
-            if (mode === 'TREE') return 0;
-            return this.baseScale * (0.8 + 0.4 * Math.sin(clock.elapsedTime * 4 + this.mesh.id));
+            // 星点在聚成树时也留着，只是更小、一闪一闪，像暮色里的光尘
+            const twinkle = 0.65 + 0.35 * Math.sin(clock.elapsedTime * 3.2 + this.mesh.id);
+            const settle = mode === 'TREE' ? 0.72 : 1;
+            return this.baseScale * settle * twinkle;
         }
         if (mode === 'SCATTER' && this.type === 'PHOTO') return this.baseScale * 2.5;
         if (mode === 'FOCUS') return isFocused ? 4.5 : this.baseScale * 0.8;

@@ -6,8 +6,8 @@
  */
 import { composer, renderer } from './scene.js';
 
-const TITLE = 'Merry Christmas';
-const WATERMARK = 'github.com/Timo8848/gesture-Christmas_tree-3d_with_photo';
+const TITLE = '圣诞快乐';
+const WATERMARK = 'linbei719.github.io/gesture-christmas-tree';
 
 /**
  * @returns {Promise<boolean>} 是否成功触发保存
@@ -17,6 +17,12 @@ export async function saveImage() {
 
     // WebGL 默认会在合成后清空绘制缓冲，所以必须在同一个任务里先重绘再取像素
     composer.render();
+
+    try {
+        await document.fonts.load('500 64px "Noto Serif SC"');
+    } catch {
+        // 字体没载上就用系统中文回退，标题仍然能画出来
+    }
 
     const canvas = document.createElement('canvas');
     canvas.width = gl.width;
@@ -63,23 +69,23 @@ function drawTitle(ctx, width, height) {
     const scale = width / 1600;
 
     ctx.textAlign = 'center';
-    ctx.shadowColor = 'rgba(252, 238, 167, 0.5)';
-    ctx.shadowBlur = 40 * scale;
+    ctx.shadowColor = 'rgba(255, 236, 214, 0.85)';
+    ctx.shadowBlur = 28 * scale;
 
-    const size = Math.round(52 * scale);
-    ctx.font = `400 ${size}px Cinzel, "Times New Roman", serif`;
-    ctx.letterSpacing = `${Math.round(6 * scale)}px`;
+    const size = Math.round(56 * scale);
+    ctx.font = `500 ${size}px "Noto Serif SC", "Songti SC", "STSong", serif`;
+    ctx.letterSpacing = `${Math.round(14 * scale)}px`;
 
-    const gradient = ctx.createLinearGradient(0, 60 * scale, 0, 60 * scale + size);
-    gradient.addColorStop(0, '#ffffff');
-    gradient.addColorStop(1, '#eebb66');
+    const gradient = ctx.createLinearGradient(0, 48 * scale, 0, 48 * scale + size);
+    gradient.addColorStop(0, '#fffaf3');
+    gradient.addColorStop(1, '#f3d7a4');
     ctx.fillStyle = gradient;
-    ctx.fillText(TITLE, width / 2, (60 + 52) * scale);
+    ctx.fillText(TITLE, width / 2, (48 + 56) * scale);
 
     ctx.shadowBlur = 0;
     ctx.letterSpacing = '0px';
     ctx.font = `400 ${Math.round(14 * scale)}px ui-monospace, Menlo, monospace`;
-    ctx.fillStyle = 'rgba(212, 175, 55, 0.35)';
+    ctx.fillStyle = 'rgba(168, 104, 124, 0.45)';
     ctx.textAlign = 'right';
     ctx.fillText(WATERMARK, width - 28 * scale, height - 24 * scale);
 }
