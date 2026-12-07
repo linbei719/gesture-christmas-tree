@@ -12,6 +12,7 @@ import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js'
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 
 import { CONFIG, STATE } from './config.js';
+import { createSkyTexture } from './utils.js';
 
 export let scene;
 export let camera;
@@ -27,20 +28,22 @@ export function initScene() {
     const container = document.getElementById('canvas-container');
 
     scene = new THREE.Scene();
-    scene.background = new THREE.Color(CONFIG.colors.bg);
-    scene.fog = new THREE.FogExp2(CONFIG.colors.fog, 0.015);
+    scene.background = createSkyTexture();
+    scene.fog = new THREE.FogExp2(CONFIG.colors.fog, 0.008);
 
     camera = new THREE.PerspectiveCamera(42, window.innerWidth / window.innerHeight, 0.1, 1000);
-    camera.position.set(0, 2, CONFIG.camera.z);
+    camera.position.set(0, 0.5, CONFIG.camera.z);
 
     renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, powerPreference: 'high-performance' });
     renderer.setSize(window.innerWidth, window.innerHeight);
     renderer.setPixelRatio(Math.min(window.devicePixelRatio, CONFIG.render.pixelRatio));
     renderer.toneMapping = THREE.ReinhardToneMapping;
-    renderer.toneMappingExposure = 2.2;
+    renderer.toneMappingExposure = 1.02;
     container.appendChild(renderer.domElement);
 
     mainGroup = new THREE.Group();
+    // 树身略下移，标题「圣诞快乐」才不会压到树顶的星星
+    mainGroup.position.y = -5.4;
     scene.add(mainGroup);
 
     setupEnvironment();
@@ -58,25 +61,28 @@ function setupEnvironment() {
 }
 
 function setupLights() {
-    scene.add(new THREE.AmbientLight(0xffffff, 0.6));
+    scene.add(new THREE.AmbientLight(0xfff1f5, 0.62));
 
-    const innerLight = new THREE.PointLight(0xffaa00, 2, 20);
-    innerLight.position.set(0, 5, 0);
+    const innerLight = new THREE.PointLight(0xffe4c8, 0.45, 22);
+    innerLight.position.set(0, 4, 1);
     mainGroup.add(innerLight);
 
-    const spotGold = new THREE.SpotLight(0xffcc66, 1200);
-    spotGold.position.set(30, 40, 40);
-    spotGold.angle = 0.5;
-    spotGold.penumbra = 0.5;
-    scene.add(spotGold);
+    const starLight = new THREE.PointLight(0xfff3cc, 0.45, 14);
+    starLight.position.set(0, CONFIG.particles.treeHeight / 2 + 0.35, 0);
+    mainGroup.add(starLight);
 
-    // 蓝色背光，营造月光感
-    const spotBlue = new THREE.SpotLight(0x6688ff, 800);
-    spotBlue.position.set(-30, 20, -30);
-    scene.add(spotBlue);
+    const spotWarm = new THREE.SpotLight(0xffd5c4, 180);
+    spotWarm.position.set(16, 26, 34);
+    spotWarm.angle = 0.7;
+    spotWarm.penumbra = 0.85;
+    scene.add(spotWarm);
 
-    const fill = new THREE.DirectionalLight(0xffeebb, 0.8);
-    fill.position.set(0, 0, 50);
+    const spotLilac = new THREE.SpotLight(0xd9c8ff, 120);
+    spotLilac.position.set(-22, 14, -16);
+    scene.add(spotLilac);
+
+    const fill = new THREE.DirectionalLight(0xfff6ee, 0.45);
+    fill.position.set(0, 10, 40);
     scene.add(fill);
 }
 
@@ -91,7 +97,7 @@ function setupControls() {
     controls.enablePan = false;
     controls.minDistance = CONFIG.camera.minDistance;
     controls.maxDistance = CONFIG.camera.maxDistance;
-    controls.target.set(0, 2, 0);
+    controls.target.set(0, -1.2, 0);
 
     // 用户拖拽时暂停树的自转，松手后恢复，避免两种旋转叠加导致晕眩。
     controls.addEventListener('start', () => { STATE.userControllingCamera = true; });
@@ -101,16 +107,14 @@ function setupControls() {
 }
 
 function setupPostProcessing() {
-    // Bloom 在所有档位都保留：这套「香槟金辉光」是项目的整个视觉基调，
-    // 关掉之后画面会立刻发灰发平。它的开销主要跟分辨率走，
-    // 所以低配档是靠降 pixelRatio 和粒子数来省，而不是砍掉辉光。
+    // 辉光只托住星星和花球，阈值抬高一点，免得整片粉彩天空被吹白。
     const bloomPass = new UnrealBloomPass(
         new THREE.Vector2(window.innerWidth, window.innerHeight),
-        1.5, 0.4, 0.85
+        0.45, 0.55, 0.85
     );
-    bloomPass.threshold = 0.65;
-    bloomPass.strength = 0.5;
-    bloomPass.radius = 0.4;
+    bloomPass.threshold = 0.9;
+    bloomPass.strength = 0.28;
+    bloomPass.radius = 0.45;
 
     composer = new EffectComposer(renderer);
     composer.addPass(new RenderPass(scene, camera));

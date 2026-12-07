@@ -5,11 +5,16 @@
 
 export const CONFIG = {
     colors: {
-        bg: 0x050d1a,            // 深邃午夜蓝
-        fog: 0x050d1a,
-        champagneGold: 0xffd966,
-        deepGreen: 0x03180a,
-        accentRed: 0x990000,
+        bg: 0xf3d5e4,            // 暮色粉，WebGL 背景贴图之外的底色
+        fog: 0xf0c8d6,
+        blush: 0xf09ab4,
+        rose: 0xe07a9a,
+        mint: 0x7dccb0,
+        lilac: 0xc4aaea,
+        pearl: 0xfff4ee,
+        paleGold: 0xf0d08a,
+        peach: 0xf3b898,
+        blossom: 0xffb0cc,
     },
 
     /**
@@ -25,8 +30,8 @@ export const CONFIG = {
 
     particles: {
         // count / dustCount / snowCount 由 applyQuality() 在启动时按设备填入
-        treeHeight: 24,
-        treeRadius: 8,
+        treeHeight: 20,
+        treeRadius: 9.5,
     },
 
     render: {
@@ -34,7 +39,7 @@ export const CONFIG = {
     },
 
     camera: {
-        z: 50,
+        z: 38,
         minDistance: 15,
         maxDistance: 120,
     },

@@ -20,9 +20,11 @@ const textureLoader = new THREE.TextureLoader();
 // 框体几何/材质共享，每张照片只新建一个平面
 const FRAME_GEO = new THREE.BoxGeometry(1.4, 1.4, 0.05);
 const FRAME_MAT = new THREE.MeshStandardMaterial({
-    color: CONFIG.colors.champagneGold,
-    metalness: 1.0,
-    roughness: 0.1,
+    color: CONFIG.colors.paleGold,
+    metalness: 0.35,
+    roughness: 0.38,
+    emissive: 0xf0d8b0,
+    emissiveIntensity: 0.08,
 });
 
 let layoutQueued = false;

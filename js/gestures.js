@@ -134,7 +134,7 @@ function processGestures(result) {
     const pinchRatio = Math.hypot(lm[4].x - lm[8].x, lm[4].y - lm[8].y) / handSize;
 
     setDebug(
-        `size ${handSize.toFixed(3)} · ext ${extensionRatio.toFixed(2)} · pinch ${pinchRatio.toFixed(2)}`
+        `尺寸 ${handSize.toFixed(3)} · 伸展 ${extensionRatio.toFixed(2)} · 捏合 ${pinchRatio.toFixed(2)}`
     );
 
     const g = CONFIG.gestures;

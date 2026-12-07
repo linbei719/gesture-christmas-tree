@@ -1,5 +1,5 @@
 /**
- * 树身：装饰物（方块 / 球 / 拐杖糖）、顶端的星星、悬浮金尘。
+ * 树身：粉彩方块、珍珠、花球和花瓣，顶端的浅金星星，以及空中的光尘。
  *
  * 装饰物和金尘全部走 InstancedMesh：同一种「几何体 + 材质」的组合只提交一次
  * draw call。合起来 3500 个粒子从 3500 次 draw call 降到 6 次，
@@ -9,51 +9,44 @@ import * as THREE from 'three';
 import { CONFIG } from './config.js';
 import { mainGroup, camera, clock } from './scene.js';
 import { Particle, particleSystem, registerInstancedMesh } from './particle.js';
-import { createCaneTexture } from './utils.js';
 
 let star = null;
 
 export function createTree() {
-    const caneCurve = new THREE.CatmullRomCurve3([
-        new THREE.Vector3(0, -0.5, 0),
-        new THREE.Vector3(0, 0.3, 0),
-        new THREE.Vector3(0.1, 0.5, 0),
-        new THREE.Vector3(0.3, 0.4, 0),
-    ]);
-
     const geo = {
-        sphere: new THREE.SphereGeometry(0.5, 32, 32),
-        box: new THREE.BoxGeometry(0.55, 0.55, 0.55),
-        cane: new THREE.TubeGeometry(caneCurve, 16, 0.08, 8, false),
+        sphere: new THREE.SphereGeometry(0.5, 24, 18),
+        box: new THREE.BoxGeometry(0.52, 0.52, 0.52),
+        flower: createFlowerGeometry(),
     };
 
     const mat = {
-        gold: new THREE.MeshStandardMaterial({
-            color: CONFIG.colors.champagneGold,
-            metalness: 1.0, roughness: 0.1,
-            envMapIntensity: 2.0,
-            emissive: 0x443300, emissiveIntensity: 0.3,
+        blush: softMat(CONFIG.colors.blush, 0xe888a4, 0.05),
+        mint: softMat(CONFIG.colors.mint, 0x6ec4a6, 0.04),
+        lilac: softMat(CONFIG.colors.lilac, 0xb494e0, 0.05),
+        pearl: new THREE.MeshPhysicalMaterial({
+            color: CONFIG.colors.pearl,
+            roughness: 0.32,
+            metalness: 0.04,
+            clearcoat: 0.45,
+            clearcoatRoughness: 0.35,
+            emissive: 0xffe4ee,
+            emissiveIntensity: 0.04,
+            envMapIntensity: 0.35,
         }),
-        green: new THREE.MeshStandardMaterial({
-            color: CONFIG.colors.deepGreen,
-            metalness: 0.2, roughness: 0.8,
-            emissive: 0x002200, emissiveIntensity: 0.2,
-        }),
-        red: new THREE.MeshPhysicalMaterial({
-            color: CONFIG.colors.accentRed,
-            metalness: 0.3, roughness: 0.2, clearcoat: 1.0,
-            emissive: 0x330000,
-        }),
-        cane: new THREE.MeshStandardMaterial({ map: createCaneTexture(), roughness: 0.4 }),
+        gold: softMat(CONFIG.colors.paleGold, 0xe8c278, 0.1, 0.38, 0.28),
+        blossom: softMat(CONFIG.colors.blossom, 0xff7eaa, 0.2, 0.42, 0.03),
+        flower: softMat(0xffd0e0, 0xff9bb8, 0.14, 0.45, 0.04),
     };
 
-    // 每种装饰物的出现权重，加起来是 1
+    // 每种装饰物的出现权重，加起来是 1。方块、珍珠、发光花球和花瓣混在一起。
     const kinds = [
-        { type: 'BOX',          geo: geo.box,    mat: mat.green, weight: 0.40 },
-        { type: 'GOLD_BOX',     geo: geo.box,    mat: mat.gold,  weight: 0.30 },
-        { type: 'GOLD_SPHERE',  geo: geo.sphere, mat: mat.gold,  weight: 0.22 },
-        { type: 'RED',          geo: geo.sphere, mat: mat.red,   weight: 0.05 },
-        { type: 'CANE',         geo: geo.cane,   mat: mat.cane,  weight: 0.03 },
+        { type: 'BOX', geo: geo.box, mat: mat.blush, weight: 0.16 },
+        { type: 'BOX', geo: geo.box, mat: mat.mint, weight: 0.14 },
+        { type: 'BOX', geo: geo.box, mat: mat.lilac, weight: 0.14 },
+        { type: 'PEARL', geo: geo.sphere, mat: mat.pearl, weight: 0.18 },
+        { type: 'GOLD_SPHERE', geo: geo.sphere, mat: mat.gold, weight: 0.10 },
+        { type: 'BLOSSOM', geo: geo.sphere, mat: mat.blossom, weight: 0.14 },
+        { type: 'FLOWER', geo: geo.flower, mat: mat.flower, weight: 0.14 },
     ];
 
     // InstancedMesh 的容量必须提前确定，所以先掷骰子决定每种各有几个
@@ -67,7 +60,7 @@ export function createTree() {
 
         for (let i = 0; i < total; i++) {
             const holder = new THREE.Object3D();
-            holder.scale.setScalar(0.4 + Math.random() * 0.5);
+            holder.scale.setScalar(0.62 + Math.random() * 0.7);
             holder.rotation.set(Math.random() * 6, Math.random() * 6, Math.random() * 6);
             particleSystem.push(new Particle(holder, kind.type, false, { mesh: instanced, index: i }));
         }
@@ -113,7 +106,7 @@ export function updateStar() {
     star.lookAt(camera.position);
 
     // 轻微的明暗呼吸，让树顶不至于死板
-    star.material.emissiveIntensity = 1.0 + 0.35 * Math.sin(clock.elapsedTime * 1.6);
+    star.material.emissiveIntensity = 0.55 + 0.22 * Math.sin(clock.elapsedTime * 1.4);
 }
 
 function createStar() {
@@ -142,13 +135,14 @@ function createStar() {
     geometry.center();
 
     const material = new THREE.MeshStandardMaterial({
-        color: 0xffdd88,
-        emissive: 0xffaa00, emissiveIntensity: 1.0,
-        metalness: 1.0, roughness: 0,
+        color: 0xfff6d8,
+        emissive: 0xffe3a0, emissiveIntensity: 0.55,
+        metalness: 0.28, roughness: 0.2,
+        envMapIntensity: 0.7,
     });
 
     const star = new THREE.Mesh(geometry, material);
-    star.position.set(0, CONFIG.particles.treeHeight / 2 + 1.2, 0);
+    star.position.set(0, CONFIG.particles.treeHeight / 2 + 0.35, 0);
     return star;
 }
 
@@ -157,13 +151,65 @@ export function createDust() {
     const count = CONFIG.particles.dustCount;
     if (!count) return;
 
-    const geometry = new THREE.TetrahedronGeometry(0.08, 0);
-    const material = new THREE.MeshBasicMaterial({ color: 0xffeebb, transparent: true, opacity: 0.8 });
+    const geometry = new THREE.TetrahedronGeometry(0.07, 0);
+    const material = new THREE.MeshBasicMaterial({
+        color: 0xfff6e8,
+        transparent: true,
+        opacity: 0.55,
+        blending: THREE.AdditiveBlending,
+        depthWrite: false,
+    });
     const instanced = makeInstancedMesh(geometry, material, count);
 
     for (let i = 0; i < count; i++) {
         const holder = new THREE.Object3D();
-        holder.scale.setScalar(0.5 + Math.random());
-        particleSystem.push(new Particle(holder, 'DUST', true, { mesh: instanced, index: i }));
+        holder.scale.setScalar(0.45 + Math.random() * 0.9);
+        const spark = new Particle(holder, 'DUST', true, { mesh: instanced, index: i });
+        // 大部分光尘散在树周围的空中，少部分贴着树身，像树上的小灯
+        if (Math.random() < 0.72) {
+            spark.posTree.set(
+                THREE.MathUtils.randFloatSpread(46),
+                THREE.MathUtils.randFloat(-6, 26),
+                THREE.MathUtils.randFloatSpread(32)
+            );
+        }
+        particleSystem.push(spark);
     }
+}
+
+/** 磨砂粉彩，略微自发光，避免变成原来那套高金属香槟金。 */
+function softMat(color, emissive, emissiveIntensity, roughness = 0.48, metalness = 0.05) {
+    return new THREE.MeshStandardMaterial({
+        color,
+        emissive,
+        emissiveIntensity,
+        roughness,
+        metalness,
+        envMapIntensity: 0.55,
+    });
+}
+
+/** 扁平的六瓣小花，挤出一点厚度，侧面也不会完全消失。 */
+function createFlowerGeometry() {
+    const shape = new THREE.Shape();
+    const petals = 6;
+    const steps = 90;
+    for (let i = 0; i <= steps; i++) {
+        const a = (i / steps) * Math.PI * 2;
+        const r = 0.16 + 0.4 * Math.pow(Math.abs(Math.cos((petals * a) / 2)), 0.8);
+        const x = Math.cos(a) * r;
+        const y = Math.sin(a) * r;
+        if (i === 0) shape.moveTo(x, y);
+        else shape.lineTo(x, y);
+    }
+
+    const geometry = new THREE.ExtrudeGeometry(shape, {
+        depth: 0.14,
+        bevelEnabled: true,
+        bevelThickness: 0.04,
+        bevelSize: 0.03,
+        bevelSegments: 1,
+    });
+    geometry.center();
+    return geometry;
 }

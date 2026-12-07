@@ -3,14 +3,14 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Grand Luxury Tree · 手势控制 3D 圣诞树</title>
-    <meta name="description" content="用手势和照片点亮的 3D 粒子圣诞树，基于 Three.js 与 MediaPipe。">
-    <meta name="theme-color" content="#050d1a">
+    <title>圣诞快乐 · 手势粒子圣诞树</title>
+    <meta name="description" content="用手势和照片装点的粉彩粒子圣诞树。">
+    <meta name="theme-color" content="#e7c4dc">
 
     <!-- 分享到社交平台时的预览卡片 -->
     <meta property="og:type" content="website">
-    <meta property="og:title" content="Grand Luxury Tree · 手势控制 3D 圣诞树">
-    <meta property="og:description" content="挥挥手就能让这棵粒子圣诞树炸裂成星云，还能把你的照片挂上去。Three.js + MediaPipe，纯前端。">
+    <meta property="og:title" content="圣诞快乐 · 花瓣粉彩粒子树">
+    <meta property="og:description" content="挥挥手，这棵粒子圣诞树会散成一片光点，也能把自己的照片挂上去。">
     <meta property="og:url" content="https://linbei719.github.io/gesture-christmas-tree/">
     <meta property="og:image" content="https://linbei719.github.io/gesture-christmas-tree/assets/og-image.png">
     <meta property="og:image:width" content="1200">
@@ -19,6 +19,7 @@
 
     <!-- Relative paths so this project site works at /gesture-christmas-tree/ -->
     <link rel="stylesheet" href="vendor/fonts/cinzel.css">
+    <link rel="stylesheet" href="vendor/fonts/noto-serif-sc.css">
     <link rel="stylesheet" href="css/style.css">
 
     <script type="importmap">
@@ -35,29 +36,29 @@
 
     <div id="loader">
         <div class="spinner"></div>
-        <div class="loader-text">Loading Memories</div>
+        <div class="loader-text">正在载入回忆</div>
     </div>
 
     <div id="canvas-container"></div>
 
     <div id="ui-layer">
-        <h1>Merry Christmas</h1>
+        <h1>圣诞快乐</h1>
 
         <div class="controls-wrapper">
             <div class="btn-group">
                 <label class="upload-btn">
-                    Select Folder
+                    选择文件夹
                     <input type="file" id="folder-input" webkitdirectory directory multiple>
                 </label>
 
                 <label class="upload-btn">
-                    Select Files
+                    选择文件
                     <input type="file" id="file-input" multiple accept="image/*">
                 </label>
             </div>
             <div class="btn-group">
-                <button class="upload-btn" id="save-btn" type="button">Save Image</button>
-                <button class="upload-btn" id="help-btn" type="button">Controls</button>
+                <button class="upload-btn" id="save-btn" type="button">保存图片</button>
+                <button class="upload-btn" id="help-btn" type="button">操作说明</button>
             </div>
             <p class="hint-text">
                 拖拽旋转 · 滚轮缩放<br>
@@ -97,7 +98,7 @@
     <div id="webcam-wrapper">
         <video id="webcam" autoplay playsinline muted></video>
         <div id="debug-info">—</div>
-        <div id="status-info">Initializing…</div>
+        <div id="status-info">正在准备…</div>
     </div>
 
     <script type="module" src="js/main.js"></script>
