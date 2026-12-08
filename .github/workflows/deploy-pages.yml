@@ -1,8 +1,6 @@
-# 纯静态站点，没有构建步骤 —— 直接把仓库内容发布到 GitHub Pages。
-#
-# 启用方法：仓库 Settings → Pages → Build and deployment → Source 选 "GitHub Actions"。
-# 之后每次推到 main 都会自动部署到
-# https://linbei719.github.io/gesture-christmas-tree/
+# 构建冬日来信静态站，再发布到 GitHub Pages。
+# 站点地址：https://linbei719.github.io/gesture-christmas-tree/
+# 资源使用相对路径，并额外带上 vendor/mediapipe，供子路径访问。
 name: Deploy to GitHub Pages
 
 on:
@@ -15,7 +13,6 @@ permissions:
   pages: write
   id-token: write
 
-# 同一时间只跑一个部署，但不打断进行中的那个
 concurrency:
   group: pages
   cancel-in-progress: false
@@ -29,11 +26,19 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - run: npm ci
+      - run: npm run build
+
       - uses: actions/configure-pages@v5
 
       - uses: actions/upload-pages-artifact@v3
         with:
-          path: '.'
+          path: dist
 
       - id: deployment
         uses: actions/deploy-pages@v4

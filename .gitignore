@@ -1,17 +1,11 @@
-# Python venv (leftover, not used by this project)
-venv/
-__pycache__/
-
-# OS / editor
+node_modules/
+build/
+dist/
+/index.html
+qa/*/
+*.log
+.env
+.env.*
 .DS_Store
 Thumbs.db
-.vscode/
-.idea/
-
-# Node
-node_modules/
-
-# Personal photos — keep the folder, ignore its contents
-images/*
-!images/.gitkeep
-!images/manifest.example.json
+release/
