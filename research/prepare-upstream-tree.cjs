@@ -42,11 +42,12 @@ shaders.PARTICLE_VS=change(shaders.PARTICLE_VS,'uniform float u_stage;','uniform
 shaders.PARTICLE_VS=change(shaders.PARTICLE_VS,'    vec4 clip = u_mvp * vec4(p, 1.0);',`    bool treePart=kind==1||kind==2||kind==3||kind==8||kind==11||(kind==10&&p.z>.5);
     float assembly=smoothstep(4.0+fract(in_phase)*.3,7.15+fract(in_phase)*.3,u_stage);
     if(treePart&&assembly<1.){float a=in_phase*5.+u_time*.25;float r=4.+fract(in_phase*13.)*5.;p=mix(vec3(cos(a)*r,sin(a)*r,4.5+sin(in_phase)*.3),p,assembly);}
+    if((treePart||kind==9)&&u_scatter>0.001){float n=fract(sin(in_phase*127.1)*43758.5);float spin=n*6.28318+u_time*.4;float radius=mix(7.,15.,fract(n*9.1));float height=mix(.4,11.,fract(n*3.7));p=mix(p,vec3(cos(spin)*radius,sin(spin)*radius,height),u_scatter);}
     if(treePart||kind==9){p.xy*=u_tree_scale;p.z=.88+(p.z-.88)*u_tree_scale;}
     vec4 clip = u_mvp * vec4(p, 1.0);`);
 shaders.PARTICLE_VS=change(shaders.PARTICLE_VS,'    float sz = in_size * u_pixel_scale / max(clip.w, 0.1);','    float sz = in_size * u_pixel_scale / max(clip.w, 0.1);if(treePart||kind==9)sz*=u_tree_scale;');
 shaders.PARTICLE_VS=change(shaders.PARTICLE_VS,'gl_PointSize = clamp(sz, 1.5, max_size);','gl_PointSize = clamp(sz, 1.5*u_sample_scale, max_size*u_sample_scale);');
-shaders.RIBBON_VS=change(shaders.RIBBON_VS,'uniform float u_time;','uniform float u_time;uniform float u_tree_scale;');
+shaders.RIBBON_VS=change(shaders.RIBBON_VS,'uniform float u_time;','uniform float u_time;uniform float u_tree_scale,u_scatter;');
 shaders.RIBBON_VS=change(shaders.RIBBON_VS,'    vec4 clip = u_mvp * vec4(p, 1.0);','    p.xy*=u_tree_scale;p.z=.88+(p.z-.88)*u_tree_scale;\n    vec4 clip = u_mvp * vec4(p, 1.0);');
 shaders.PARTICLE_VS=change(shaders.PARTICLE_VS,'    v_color = in_color;',`    v_color = in_color;
     if(treePart)v_color*=smoothstep(3.2,4.2,u_stage);
@@ -59,11 +60,13 @@ shaders.PARTICLE_FS=change(shaders.PARTICLE_FS,'        frag = vec4(star5_emissi
 shaders.RIBBON_FS=change(shaders.RIBBON_FS,'uniform float u_time;','uniform float u_time;\nuniform float u_stage,u_ribbon_gain;uniform vec3 u_ribbon_tint;');
 shaders.RIBBON_FS=change(shaders.RIBBON_FS,'    frag = vec4(v_color * intensity, intensity);','    float reveal=u_stage>=8.9?1.0:smoothstep(v_progress-.01,v_progress+.01,smoothstep(6.3,8.9,u_stage));\n    intensity*=u_ribbon_gain*reveal;\n    frag = vec4(v_color * u_ribbon_tint * intensity, intensity);');
 const extension=require('./extend-snow.cjs')({body,draw,shaders,change});body=extension.body;draw=extension.draw;
-draw=change(draw,"f1(prog,'u_stage',stage);","f1(prog,'u_stage',stage);f1(prog,'u_tree_scale',style.treeScale/100);f1(prog,'u_sample_scale',sampleScale);");
-draw=change(draw,"f1(ribbonProg,'u_stage',stage);","f1(ribbonProg,'u_stage',stage);f1(ribbonProg,'u_tree_scale',style.treeScale/100);");
+shaders.PARTICLE_VS=change(shaders.PARTICLE_VS,'uniform float u_stage;','uniform float u_stage,u_scatter;');
+draw=change(draw,"f1(prog,'u_stage',stage);","f1(prog,'u_stage',stage);f1(prog,'u_scatter',scatter);f1(prog,'u_tree_scale',style.treeScale/100);f1(prog,'u_sample_scale',sampleScale);");
+draw=change(draw,"f1(ribbonProg,'u_stage',stage);","f1(ribbonProg,'u_stage',stage);f1(ribbonProg,'u_scatter',scatter);f1(ribbonProg,'u_tree_scale',style.treeScale/100);");
+draw=change(draw,"f1(ribbonProg,'u_ribbon_gain',style.ribbon?style.ribbonGlow/75:0);","f1(ribbonProg,'u_ribbon_gain',(style.ribbon?style.ribbonGlow/75:0)*(1.-scatter));");
 const ribbonDraw=draw.indexOf('  gl.useProgram(ribbonProg);'),ribbonDrawEnd=draw.indexOf('\n',ribbonDraw);
 if(ribbonDraw<0)throw Error('Missing ribbon draw pass');
-draw=draw.slice(0,ribbonDraw)+`  if(style.treeModel==='ribbon'){${draw.slice(ribbonDraw,ribbonDrawEnd)}}else referenceTree.draw({mvp,pixelScale:ps,pixelDensity:sampleScale,time:elapsed,stage,style,yaw});`+draw.slice(ribbonDrawEnd);
+draw=draw.slice(0,ribbonDraw)+`  if(style.treeModel==='ribbon'){${draw.slice(ribbonDraw,ribbonDrawEnd)}}else referenceTree.draw({mvp,pixelScale:ps,pixelDensity:sampleScale,time:elapsed,stage,style,yaw,scatter});`+draw.slice(ribbonDrawEnd);
 body=body.replaceAll('w>>2','w>>1').replaceAll('h>>2','h>>1');
 draw=change(draw,"f2(blurProg,'u_step',1/bloomA.w,0);","f2(blurProg,'u_step',2*sampleScale/bloomA.w,0);");
 draw=change(draw,"f2(blurProg,'u_step',0,1/bloomA.h);","f2(blurProg,'u_step',0,2*sampleScale/bloomA.h);");
@@ -79,7 +82,7 @@ const status={textContent:''},nodes=new Map();const $=id=>{if(!nodes.has(id))nod
 function fail(message){throw Error(message);}
 ${body}
 ${extra}
-function render(time,options={}){elapsed=time;particleTime=options.particleTime??time;galaxyTime=options.galaxyTime??time;windOffset=options.windOffset??0;stage=options.stage??12;yaw=-Math.PI/2+(options.angle||0)+(style.rotate?time*.065:0);if(options.width)sizeTo(options.width,options.height);else resize();const sampleScale=renderH/Math.max(1,canvas.clientHeight||renderH);bloomStrength=.44*style.glow/65;exposure=.90;${draw}}
+function render(time,options={}){elapsed=time;particleTime=options.particleTime??time;galaxyTime=options.galaxyTime??time;windOffset=options.windOffset??0;stage=options.stage??12;const scatter=Math.max(0,Math.min(1,+options.scatter||0));yaw=-Math.PI/2+(options.angle||0)+(style.rotate?time*.065:0);if(options.width)sizeTo(options.width,options.height);else resize();const sampleScale=renderH/Math.max(1,canvas.clientHeight||renderH);bloomStrength=.44*style.glow/65;exposure=.90;${draw}}
 TURNS=4.85;rebuildArc();setup();particleCapacity=rawData.byteLength;referenceTree=createReferenceTreePass(gl);update(style);
 return {render,resize,update,project,dimensions:()=>({width:renderW,height:renderH}),view:()=>({yaw,pitch,distance,targetZ:isPortraitPhone()?5.55:4.2,mvp:lastMVP?Array.from(lastMVP):null}),stats:()=>({renderer:'WebGL2',implementation:'Pink-Gold-Christmas-Tree',treeSource:style.treeModel==='spruce'?'圣诞树代码.html':'Pink-Gold-Christmas-Tree',treeModel:style.treeModel,treeScale:style.treeScale,bodyPalette:referenceTree.stats().bodyPalette,treeBounds:[project(0,0,.88),project(0,0,.88+8.62*style.treeScale/100)],pointCount:particleCount+(style.treeModel==='spruce'?referenceTree.stats().bodyPoints:0),bodyPoints:style.treeModel==='spruce'?referenceTree.stats().bodyPoints:bodyPoints,snowCount,groundSnowCount,snowSamples:currentSnowSamples(),particleTime,galaxyTime,windOffset,quality,clock:elapsed,hdr:mainTarget&&bloomReady,bloom:bloomReady,renderSize:{width:renderW,height:renderH},bloomSize:bloomA?{width:bloomA.w,height:bloomA.h}:null,distance,pitch,camera:{yaw,pitch,distance,targetZ:isPortraitPhone()?5.55:4.2,mvp:lastMVP?Array.from(lastMVP):null}}),dispose};
 }
