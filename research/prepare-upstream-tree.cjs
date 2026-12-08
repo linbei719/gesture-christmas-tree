@@ -42,7 +42,7 @@ shaders.PARTICLE_VS=change(shaders.PARTICLE_VS,'uniform float u_stage;','uniform
 shaders.PARTICLE_VS=change(shaders.PARTICLE_VS,'    vec4 clip = u_mvp * vec4(p, 1.0);',`    bool treePart=kind==1||kind==2||kind==3||kind==8||kind==11||(kind==10&&p.z>.5);
     float assembly=smoothstep(4.0+fract(in_phase)*.3,7.15+fract(in_phase)*.3,u_stage);
     if(treePart&&assembly<1.){float a=in_phase*5.+u_time*.25;float r=4.+fract(in_phase*13.)*5.;p=mix(vec3(cos(a)*r,sin(a)*r,4.5+sin(in_phase)*.3),p,assembly);}
-    if((treePart||kind==9)&&u_scatter>0.001){float n=fract(sin(in_phase*127.1)*43758.5);float spin=n*6.28318+u_time*.4;float radius=mix(7.,15.,fract(n*9.1));float height=mix(.4,11.,fract(n*3.7));p=mix(p,vec3(cos(spin)*radius,sin(spin)*radius,height),u_scatter);}
+    if(kind==9&&u_scatter>0.001){float n=fract(sin(in_phase*127.1)*43758.5);float spin=n*6.28318+u_time*.4;p=mix(p,vec3(cos(spin)*mix(2.5,6.,n),sin(spin)*mix(2.5,6.,n),p.z+1.2),u_scatter);}
     if(treePart||kind==9){p.xy*=u_tree_scale;p.z=.88+(p.z-.88)*u_tree_scale;}
     vec4 clip = u_mvp * vec4(p, 1.0);`);
 shaders.PARTICLE_VS=change(shaders.PARTICLE_VS,'    float sz = in_size * u_pixel_scale / max(clip.w, 0.1);','    float sz = in_size * u_pixel_scale / max(clip.w, 0.1);if(treePart||kind==9)sz*=u_tree_scale;');
@@ -63,7 +63,6 @@ const extension=require('./extend-snow.cjs')({body,draw,shaders,change});body=ex
 shaders.PARTICLE_VS=change(shaders.PARTICLE_VS,'uniform float u_stage;','uniform float u_stage,u_scatter;');
 draw=change(draw,"f1(prog,'u_stage',stage);","f1(prog,'u_stage',stage);f1(prog,'u_scatter',scatter);f1(prog,'u_tree_scale',style.treeScale/100);f1(prog,'u_sample_scale',sampleScale);");
 draw=change(draw,"f1(ribbonProg,'u_stage',stage);","f1(ribbonProg,'u_stage',stage);f1(ribbonProg,'u_scatter',scatter);f1(ribbonProg,'u_tree_scale',style.treeScale/100);");
-draw=change(draw,"f1(ribbonProg,'u_ribbon_gain',style.ribbon?style.ribbonGlow/75:0);","f1(ribbonProg,'u_ribbon_gain',(style.ribbon?style.ribbonGlow/75:0)*(1.-scatter));");
 const ribbonDraw=draw.indexOf('  gl.useProgram(ribbonProg);'),ribbonDrawEnd=draw.indexOf('\n',ribbonDraw);
 if(ribbonDraw<0)throw Error('Missing ribbon draw pass');
 draw=draw.slice(0,ribbonDraw)+`  if(style.treeModel==='ribbon'){${draw.slice(ribbonDraw,ribbonDrawEnd)}}else referenceTree.draw({mvp,pixelScale:ps,pixelDensity:sampleScale,time:elapsed,stage,style,yaw,scatter});`+draw.slice(ribbonDrawEnd);

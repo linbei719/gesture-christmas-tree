@@ -15,24 +15,30 @@ const camera=`const cameraGLSL = \`
   vec3 turn(vec3 position,float angle){float cs=cos(angle),sn=sin(angle);return vec3(position.x*cs-position.z*sn,position.y,position.z*cs+position.x*sn);}
   float viewDepth(vec3 position){return position.z*uViewYaw.x+position.x*uViewYaw.y;}
   vec3 project(vec3 position){
-    float formed=1.-clamp(uScatter,0.,1.);
-    if(uShape>.5&&uShape<1.5)position.xz*=mix(1.,.91+.09*cos(position.y*31.),formed);
-    if(uShape>1.5)position.xz*=mix(1.,.76,formed);
+    if(uShape>.5&&uShape<1.5)position.xz*=.91+.09*cos(position.y*31.);
+    if(uShape>1.5)position.xz*=.76;
     vec3 world=vec3(position.x,-position.z,position.y)*((9.5-.88)/2.54)*uTreeScale+vec3(0.,0.,.88);
     vec4 clip=uMVP*vec4(world,1.);return vec3(clip.xy/clip.w,1./clip.w);
   }
+  // Decorations leave along an arc. Needles never call this.
   vec3 flyApart(vec3 position, float seed){
-    float n=fract(sin(dot(vec2(seed,position.y+position.x),vec2(12.9898,78.233)))*43758.5453);
-    float spin=uTime*.42+n*TAU;
-    float radius=mix(.35,4.8,fract(n*13.7));
-    float lift=mix(0.,TREE_HEIGHT+1.1,fract(n*4.9+seed));
-    vec3 cloud=vec3(cos(spin)*radius,lift,sin(spin)*radius);
-    return mix(position,cloud,clamp(uScatter,0.,1.));
+    float s=clamp(uScatter,0.,1.);
+    float spin=atan(position.z,position.x)+s*(uTime*(.45+.55*seed)+seed*1.6);
+    float radius=length(position.xz)*mix(1.,2.9,s)+s*(.4+1.05*fract(seed*9.3));
+    float lift=position.y+s*(.12+.75*sin(seed*11.+uTime*.85));
+    return vec3(cos(spin)*radius,lift,sin(spin)*radius);
+  }
+  vec3 unwind(vec3 position, float along){
+    float s=clamp(uScatter,0.,1.);
+    float spin=atan(position.z,position.x)+s*(uTime*.7+along*1.6);
+    float radius=length(position.xz)*mix(1.,2.6,s)+s*.16;
+    float lift=position.y+sin(along*TAU*2.5+uTime*.9)*s*.42;
+    return vec3(cos(spin)*radius,lift,sin(spin)*radius);
   }
 \`;
 `;
 shaders=camera+shaders.slice(shaders.indexOf('const pointFragment = `'));
-shaders=change(shaders,'    gl_PointSize = max(.9, aStyle.x * uPixels * p.z * mix(1.07, .91 + .28 * sparkle, bulb));',`    float pixelSize=aStyle.x*uPixels*p.z*mix(1.07,.91+.28*sparkle,bulb)*mix(1.,.5,clamp(uScatter,0.,1.));
+shaders=change(shaders,'    gl_PointSize = max(.9, aStyle.x * uPixels * p.z * mix(1.07, .91 + .28 * sparkle, bulb));',`    float pixelSize=aStyle.x*uPixels*p.z*mix(1.07,.91+.28*sparkle,bulb);
     vColor*=uBrightness*min(1.,pow(pixelSize/uQuality,2.));gl_PointSize=max(uQuality,pixelSize);`);
 shaders=change(shaders,'float halfWidth = .0065 + .026 * pow(1.0 - along, .76);','float halfWidth = (.0065 + .026 * pow(1.0 - along, .76))*uRibbonWidth;');
 shaders=change(shaders,'  uniform vec3 uWhite;\n  out vec4 outputColor;', '  uniform vec3 uWhite;\n  uniform float uGain;\n  out vec4 outputColor;');
@@ -41,8 +47,10 @@ shaders=change(shaders,'    gl_PointSize = max(.85, uPixels * p.z * mix(.93 + 2.
     vColor*=uGain*min(1.,pow(pixelSize/uQuality,2.));gl_PointSize=max(uQuality,pixelSize);`);
 shaders=change(shaders,'    gl_PointSize = max(.9, uPixels * p.z * (.80 + 1.48 * seed));','    float pixelSize=uPixels*p.z*(.80+1.48*seed);gl_PointSize=max(uQuality,pixelSize);');
 shaders=change(shaders,'    vColor = color * light * visiblePart(along) * frontLight(position, along);','    vColor = color * light * visiblePart(along) * frontLight(position, along)*uGain*min(1.,pow(pixelSize/uQuality,2.));');
-shaders=change(shaders,'      position.y += sin(gather * 3.14159265) * (.019 + .069 * seed);\n    }\n    vec3 p = project(position);','      position.y += sin(gather * 3.14159265) * (.019 + .069 * seed);\n    }\n    position = flyApart(position, seed);\n    vec3 p = project(position);');
-shaders=change(shaders,'    vColor = mix(mix(silver, uWhite, bulb), accent, accentOn) * light;','    vColor = mix(mix(silver, uWhite, bulb), accent, accentOn) * light * mix(1.0, .72, clamp(uScatter, 0.0, 1.0));');
+shaders=change(shaders,'      position.y += sin(gather * 3.14159265) * (.019 + .069 * seed);\n    }\n    vec3 p = project(position);','      position.y += sin(gather * 3.14159265) * (.019 + .069 * seed);\n    }\n    float decor=step(.5,aStyle.w)*(1.-step(2.5,aStyle.w))+step(3.5,aStyle.w);\n    if(decor>.5) position=flyApart(position, seed);\n    vec3 p = project(position);');
+shaders=change(shaders,'    vec3 position = garland(aRibbon.x, aRibbon.y);','    vec3 position = unwind(garland(aRibbon.x, aRibbon.y), aRibbon.x);');
+shaders=change(shaders,'    vec3 position = garland(clamp(along, 0.0, 1.0), across);','    vec3 position = unwind(garland(clamp(along, 0.0, 1.0), across), along); position.xz *= 1.+clamp(uScatter,0.,1.)*(.25+.45*seed);');
+shaders=change(shaders,'    vec3 position = beads > .5 ? beadLine(along, across) : garland(along, across);','    vec3 position = unwind(beads > .5 ? beadLine(along, across) : garland(along, across), along); position.xz *= 1.+clamp(uScatter,0.,1.)*(.2+.5*seed);');
 let decorations=section('function createRadiantStar()','// The same projection and timeline')+section('function createVintageBaubles()','/*\nCopyright 2024 The Pinyon Project Authors');
 decorations=change(decorations,'function createRadiantStar()','function createRadiantStar(topColor,topGlow)');
 decorations=change(decorations,'  return function drawRadiantStar(context, time, star, camera) {',`  for(const sprite of [metal,corona]){const ctx=sprite.getContext('2d'),pixels=ctx.getImageData(0,0,sprite.width,sprite.height),tone=colorRatio(topColor,'#d8f8ff');for(let i=0;i<pixels.data.length;i+=4)for(let k=0;k<3;k++)pixels.data[i+k]*=tone[k];ctx.putImageData(pixels,0,0);}
