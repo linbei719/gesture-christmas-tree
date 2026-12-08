@@ -1,158 +1,96 @@
-> 这是 [Timo8848](https://github.com/Timo8848) 的开源项目 **Grand Luxury Tree**（[gesture-Christmas_tree-3d_with_photo](https://github.com/Timo8848/gesture-Christmas_tree-3d_with_photo)）的部署副本，版权归原作者 Pan Wang，协议为 [MIT](LICENSE)。Three.js、MediaPipe（含 wasm 与 `hand_landmarker.task`）和 Cinzel 字体都放在 [`vendor/`](vendor/README.md) 里，页面用相对路径加载，不请求 Google、jsDelivr 或 unpkg，以便在中国大陆网络下打开。
+# Dear You · 冬日来信
 
-<div align="center">
+这个仓库用 [SteinaGate/dear-you](https://github.com/SteinaGate/dear-you) 换掉了原来的花瓣手势树。页面仍由 GitHub Actions 发布到 `https://linbei719.github.io/gesture-christmas-tree/`，资源走相对路径，可以放在 `/gesture-christmas-tree/` 下面。
 
-# 🎄 Grand Luxury Tree
+手势沿用本仓库以前的 MediaPipe 设定：握拳聚成树，张开手掌散开，捏合看照片。模型、wasm 和 tasks-vision 在 `vendor/mediapipe/`，页面运行时不再请求 Google、jsDelivr 或 unpkg。点右下角「开启手势」后，预览小窗可以拖走，并且会躲开标题。捏合看到的照片画在画面中央，转动或拉近镜头之后仍留在屏幕上。
 
-**挥挥手，让一棵由几千个粒子组成的圣诞树炸裂成星云。**
+赠送版 HTML 会把文字和照片嵌进去。对方打开的是你的内容，不是空模板。这个静态站点不能替你保存上传的文件，所以不能生成一个让另一台手机扫开就看到照片的二维码。保存菜单里的「二维码」写了原因，以及阿里云 OSS、腾讯云 COS、七牛，或带服务端密钥的 Cloudflare Worker / LeanCloud 这些做法。不要把密钥放进这个公开仓库。
 
-[**▶ 在线体验**](https://linbei719.github.io/gesture-christmas-tree/) · [English](README.en.md)
+许可是混合的，只供个人、非商业使用。圣诞贺卡代码和画作是 PolyForm Noncommercial 1.0.0（christmas-cards © 2026 dongliang）。SteinaGate 的原创部分是 MIT。粉金树和参考树只保留原有声明，没有额外授权。MediaPipe 是 Apache 2.0。详见 `LICENSE`、`THIRD_PARTY_NOTICES.txt` 和 `third_party/`。
 
-[![Live Demo](https://img.shields.io/badge/demo-live-d4af37?style=flat-square)](https://linbei719.github.io/gesture-christmas-tree/)
-[![Three.js](https://img.shields.io/badge/three.js-r160-000000?style=flat-square&logo=three.js&logoColor=white)](https://threejs.org/)
-[![MediaPipe](https://img.shields.io/badge/MediaPipe-hand%20tracking-00897b?style=flat-square)](https://developers.google.com/mediapipe)
-[![License](https://img.shields.io/badge/license-MIT-blue?style=flat-square)](LICENSE)
+给想一起过圣诞的人，做一份属于你们的冬日来信。
 
-<img src="assets/og-image.png" alt="Grand Luxury Tree" width="820">
+把可以编辑的纸雕贺卡和粒子圣诞树放进同一个网页：写下祝福，调整树的颜色、光带和树顶，选择落雪或光点，再把这份心意保存下来。
 
-</div>
+A customizable Christmas card and WebGL particle tree, made to keep and share.
 
----
+![银蓝落雪场景](docs/images/cover.png)
 
-哈喽！这是一个为了庆祝圣诞节写的小项目。✨
+[在线体验（B站 Toy）](https://www.bilibili.com/toy/ODVlZ13grtV5rQkb/index.html)
 
-原本只是想画一棵普通的 3D 圣诞树，但觉得不够酷，于是加上了 **手势识别** 和 **粒子特效**。现在你可以通过摄像头「隔空」控制这棵树，还能把自己喜欢的照片挂上去。
+## 可以做什么
 
-纯前端，没有框架，没有构建步骤，**打开网页就能玩**。
+- **写一张贺卡**：四套纸雕封面，编辑收件人、标题、正文、落款和日期。
+- **装饰一棵树**：调整大小、颜色、光点、螺旋光带，以及星星、爱心或留空的树顶。
+- **调整场景**：银蓝落雪、粉金光点两套预设；空中与地面效果、背景、薄雾、速度和风向均可修改。
+- **挂上照片**：最多六张照片，可以配小字、排序和移除。
+- **保存与赠送**：在电脑或手机浏览器中导出赠送版 HTML、可编辑 HTML、PNG 和样式参数。
+- **沉浸欣赏**：音乐、暂停、重播与清屏；手机轻点屏幕、电脑按 Esc 可退出清屏。
 
-## 🤔 这是啥？(Intro)
+赠送流程从火漆信封开始：拆封、取出贺卡、展开阅读，再由合上的贺卡化成光点，接到圣诞树从零展开的动画。
 
-这不是那种静态的网页贺卡，而是一棵由 **几千个粒子** 组成的动态树。接入了 Google 的 MediaPipe，所以它能看懂你的手势。
+## 下载后部署
 
-* **粒子特效**：1500 个装饰物 + 2000 粒金尘 + 1000 片雪花，树会呼吸、旋转，还能炸裂成满天星。
-* **隔空控物**：不需要鼠标，对着摄像头挥挥手就能控制它（感觉像奇异博士）。
-* **挂载回忆**：上传照片，它们会变成带金框的拍立得，沿着树身螺旋飘着。
-* **一键出图**：点「保存图片」直接导出一张带标题的高清图，发朋友圈刚好。
-* **花瓣粉彩**：薰衣草暮色、腮红和桃粉的天空，树上是粉、薄荷、丁香、珍珠和浅金。
+这是一个纯静态网站，部署后使用电脑或手机浏览器访问你的网站地址即可，无需账号、后端或数据库。
 
-<img width="2557" height="1291" alt="image" src="https://github.com/user-attachments/assets/d7d31b4c-bf4d-49b2-b922-79813bbddba5" />
+**直接部署**：在项目目录运行下面的构建，把 `dist/` 里的 `index.html`、`tree.html`、许可文件和 `vendor/` 一起上传。`index.html` 是完整编辑器，`tree.html` 是独立圣诞树；可以放在网站根目录或子目录中。手势文件必须和页面放在同一站点下。
 
-<img width="2559" height="1294" alt="image" src="https://github.com/user-attachments/assets/d7e4e982-3042-449d-8898-105048aeac1d" />
+**从源码构建**：下载或克隆源码，在项目目录中运行以下命令。构建需要 Node.js 22 或更高版本，首次安装依赖需要联网。
 
-## 🎮 怎么玩？(Controls)
+~~~sh
+npm ci
+npm run build
+~~~
 
-### 🖐️ 手势模式
+把生成的 dist/ 目录里的文件部署到静态网站空间即可。生产环境只需这些静态文件，不需要运行 Node.js。
 
-确保浏览器允许使用摄像头，然后：
+需要生成同样的部署压缩包时，运行：
 
-| 手势 | 效果 |
-| --- | --- |
-| **握紧拳头 ✊** | 收！粒子聚合成圣诞树 |
-| **张开手掌 🖐️** | 炸裂模式，树散开成星云，左右移动手掌可以转动视角 |
-| **捏合手指 🤏** | 随机抓取一张照片放大到眼前 |
+~~~sh
+npm run package:web
+~~~
 
-识别用的是**相对比例**（以手腕到中指指根的长度为基准），所以手离摄像头远一点近一点都能稳定触发。阈值可以在 `js/config.js` 的 `gestures` 里调，按 <kbd>D</kbd> 能实时看到原始数值。
+输出为 release/DearYou-website.zip，并同步更新 downloads/ 中的部署包。
 
-### 🖱️ 鼠标 & 键盘
+## 本地预览
 
-| 操作 | 效果 |
-| --- | --- |
-| 左键拖拽 | 旋转视角 |
-| 滚轮 | 缩放 |
-| <kbd>H</kbd> | 隐藏所有 UI（截图 / 录屏当壁纸很棒） |
-| <kbd>T</kbd> / <kbd>S</kbd> | 手动切换「聚成树」/「散开」 |
-| <kbd>D</kbd> | 显示手势识别的调试数值 |
-| <kbd>Esc</kbd> | 关闭引导层 |
+先完成构建，再运行：
 
-> 摄像头是可选的。**拒绝授权、没有摄像头、或者手势模型加载失败，都不影响这棵树正常显示**，只是手势控制不可用，鼠标和键盘照常。
+~~~sh
+npm start
+~~~
 
-## 🖼️ 换成自己的照片
+保持服务运行，在同一台电脑的浏览器访问：
 
-有两种方式：
+~~~text
+http://127.0.0.1:8789
+~~~
 
-**1. 页面上传（最简单）**
-点右上角「选择文件」选图片，或者「选择文件夹」一次性选一整个文件夹。
+这是指向当前设备的本地地址。手机访问已部署的网站时，请使用部署后的网站域名。
 
-**2. 放进 `images/` 自动加载**
-把照片丢进 `images/`，再建一个 `images/manifest.json` 列出文件名：
+也可用浏览器直接打开 build/冬日来信.html 或 build/圣诞树-独立版.html，查看离线版本。
 
-```json
-["photo-01.jpg", "photo-02.jpg", "photo-03.png"]
-```
+## 保存与隐私
 
-可以直接复制 `images/manifest.example.json` 改。没有这个文件也没关系，会自动回退到示例图。
+编辑器、赠送文件内嵌代码、字体与图像，普通使用不需要外部接口。照片和信件在当前浏览器中编辑，导出后写入所保存的文件，不会上传到服务器。
 
-> `images/` 里的内容已经写进 `.gitignore`，你的私人照片不会被误提交上去。
+HTML、PNG 和样式参数使用浏览器下载。手机浏览器可能直接下载，也可能打开文件预览，按浏览器提供的保存选项操作即可。浏览器草稿不等于永久备份，想长期保留请导出文件。
 
-## 🚀 本地跑起来 (Run Locally)
+音乐默认开启；如果浏览器限制自动播放，会在首次点击后开始。
 
-⚠️ **别直接双击 `index.html`**。项目用了 ES Modules，而且摄像头只在安全上下文里可用，`file://` 协议下两样都会挂。必须起一个本地服务器：
+## 源码与检查
 
-```bash
-git clone https://github.com/linbei719/gesture-christmas-tree.git
-cd gesture-christmas-tree
+界面位于 template.html、style.css、app.js；渲染与赠送流程分别在场景、贺卡和转场模块中。third_party/ 保留素材、字体与相关源文件，research/ 保留构建必需的提取与适配脚本，presets/ 为默认展示参数。
 
-python3 -m http.server 8000   # 或者：npx http-server .
-```
+先构建，再运行：
 
-然后访问 `http://localhost:8000`。
+~~~sh
+npm run check:mobile
+npm run check:web
+~~~
 
-用 VS Code 的话，装个 `Live Server` 插件，右键 `index.html` → "Open with Live Server" 也行。
+检查会启动独立的无头 Chrome/Chromium；可通过 CHROME_PATH 指定浏览器路径。自动检查覆盖手机布局、赠送流程、静态部署和文件导出，不能代替所有真机浏览器的实际验收。
 
-### URL 参数
+## 许可
 
-| 参数 | 作用 |
-| --- | --- |
-| `?demo=1` | 演示模式：自动循环「聚成树 → 散开 → 看照片」，并隐藏 UI。录屏、投大屏都合适。 |
-| `?quality=high\|medium\|low` | 强制指定画质档位（默认按设备自动判断）。 |
-
-## ⚡ 性能 (Performance)
-
-* **装饰物和金尘全部走 `InstancedMesh`**，3500 个粒子只产生个位数 draw call —— 中低端设备也能跑满帧。
-* **按设备自动分档**：触摸屏 / 低核心数会自动降低粒子数和 `pixelRatio`。辉光（Bloom）在所有档位保留，因为它就是这套画面的灵魂。
-* 每帧的向量和矩阵全部复用，热路径上没有临时对象分配。
-
-## 🛠️ 用了什么 (Tech)
-
-纯前端，没有框架，没有打包工具。依赖已随仓库放在 `vendor/`（见 [vendor/README.md](vendor/README.md)），用相对路径加载，不走 CDN：
-
-* **[Three.js](https://threejs.org/) 0.160** — 3D 渲染、粒子系统、Bloom 后期
-* **[MediaPipe Tasks Vision](https://developers.google.com/mediapipe) 0.10** — 手势识别
-* **原生 JS (ES Modules)** — 手搓核心逻辑
-
-## 📁 项目结构
-
-```
-index.html          入口
-css/style.css       样式
-js/
-  main.js           启动流程 + 渲染主循环
-  config.js         所有可调参数（颜色、粒子数、手势阈值、画质分档…）
-  scene.js          渲染器 / 相机 / 灯光 / 后期 / 鼠标控制
-  tree.js           树身装饰物（InstancedMesh）、顶端星星、金尘
-  particle.js       单个粒子在三种形态间的运动
-  photos.js         照片加载、金框、螺旋排布
-  snow.js           飘雪
-  gestures.js       MediaPipe 手势识别
-  capture.js        导出带标题的成品图
-  demo.js           ?demo=1 自动循环演示
-  ui.js             按钮、引导层、快捷键、状态提示
-  utils.js          阻尼函数与程序化生成的贴图
-images/             放你自己的照片
-```
-
-想调效果的话，绝大多数参数都集中在 `js/config.js` 一个文件里。
-
-## 📄 License
-
-MIT，见 [LICENSE](LICENSE)。原项目版权：Copyright (c) 2025 Pan Wang。第三方运行时见 [vendor/README.md](vendor/README.md)。
-
----
-
-<div align="center">
-
-**圣诞快乐！🎅**
-
-如果你觉得这项目有点意思，欢迎 Star ⭐，或者 Fork 改成你喜欢的颜色！
-
-</div>
+许可条款与相关声明见 [LICENSE](LICENSE) 和 [THIRD_PARTY_NOTICES.txt](THIRD_PARTY_NOTICES.txt)。
