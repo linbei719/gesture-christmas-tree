@@ -167,19 +167,25 @@ const cameraGLSL = `
   vec3 turn(vec3 position,float angle){float cs=cos(angle),sn=sin(angle);return vec3(position.x*cs-position.z*sn,position.y,position.z*cs+position.x*sn);}
   float viewDepth(vec3 position){return position.z*uViewYaw.x+position.x*uViewYaw.y;}
   vec3 project(vec3 position){
-    float formed=1.-clamp(uScatter,0.,1.);
-    if(uShape>.5&&uShape<1.5)position.xz*=mix(1.,.91+.09*cos(position.y*31.),formed);
-    if(uShape>1.5)position.xz*=mix(1.,.76,formed);
+    if(uShape>.5&&uShape<1.5)position.xz*=.91+.09*cos(position.y*31.);
+    if(uShape>1.5)position.xz*=.76;
     vec3 world=vec3(position.x,-position.z,position.y)*((9.5-.88)/2.54)*uTreeScale+vec3(0.,0.,.88);
     vec4 clip=uMVP*vec4(world,1.);return vec3(clip.xy/clip.w,1./clip.w);
   }
+  // Decorations leave along an arc. Needles never call this.
   vec3 flyApart(vec3 position, float seed){
-    float n=fract(sin(dot(vec2(seed,position.y+position.x),vec2(12.9898,78.233)))*43758.5453);
-    float spin=uTime*.42+n*TAU;
-    float radius=mix(.35,4.8,fract(n*13.7));
-    float lift=mix(0.,TREE_HEIGHT+1.1,fract(n*4.9+seed));
-    vec3 cloud=vec3(cos(spin)*radius,lift,sin(spin)*radius);
-    return mix(position,cloud,clamp(uScatter,0.,1.));
+    float s=clamp(uScatter,0.,1.);
+    float spin=atan(position.z,position.x)+s*(uTime*(.45+.55*seed)+seed*1.6);
+    float radius=length(position.xz)*mix(1.,2.9,s)+s*(.4+1.05*fract(seed*9.3));
+    float lift=position.y+s*(.12+.75*sin(seed*11.+uTime*.85));
+    return vec3(cos(spin)*radius,lift,sin(spin)*radius);
+  }
+  vec3 unwind(vec3 position, float along){
+    float s=clamp(uScatter,0.,1.);
+    float spin=atan(position.z,position.x)+s*(uTime*.7+along*1.6);
+    float radius=length(position.xz)*mix(1.,2.6,s)+s*.16;
+    float lift=position.y+sin(along*TAU*2.5+uTime*.9)*s*.42;
+    return vec3(cos(spin)*radius,lift,sin(spin)*radius);
   }
 `;
 const pointFragment = `#version 300 es
@@ -234,7 +240,8 @@ const treeVertex = `#version 300 es
       position = mix(approach, target, gather);
       position.y += sin(gather * 3.14159265) * (.019 + .069 * seed);
     }
-    position = flyApart(position, seed);
+    float decor=step(.5,aStyle.w)*(1.-step(2.5,aStyle.w))+step(3.5,aStyle.w);
+    if(decor>.5) position=flyApart(position, seed);
     vec3 p = project(position);
     gl_Position = vec4(p.xy, 0.0, 1.0);
 
@@ -259,9 +266,9 @@ const treeVertex = `#version 300 es
     vec3 silver = mix(uDust, uSilver, colorMix);
     vec3 accent = mix(uFestiveRed, uFestiveGold, step(4.5, aStyle.w));
     float accentOn = festive * smoothstep(.66, 1.11, uGrowth);
-    vColor = mix(mix(silver, uWhite, bulb), accent, accentOn) * light * mix(1.0, .72, clamp(uScatter, 0.0, 1.0));
+    vColor = mix(mix(silver, uWhite, bulb), accent, accentOn) * light;
     vKind = aStyle.w;
-    float pixelSize=aStyle.x*uPixels*p.z*mix(1.07,.91+.28*sparkle,bulb)*mix(1.,.5,clamp(uScatter,0.,1.));
+    float pixelSize=aStyle.x*uPixels*p.z*mix(1.07,.91+.28*sparkle,bulb);
     vColor*=uBrightness*min(1.,pow(pixelSize/uQuality,2.));gl_PointSize=max(uQuality,pixelSize);
   }
 `;
@@ -308,7 +315,7 @@ const garlandVertex = `#version 300 es
   ${garlandGLSL}
 
   void main() {
-    vec3 position = garland(aRibbon.x, aRibbon.y);
+    vec3 position = unwind(garland(aRibbon.x, aRibbon.y), aRibbon.x);
     gl_Position = vec4(project(position).xy, 0.0, 1.0);
     vAlong = aRibbon.x;
     vAcross = aRibbon.y;
@@ -370,7 +377,7 @@ const garlandDustVertex = `#version 300 es
     float along = fract(aStyle.x + uFlowSpeed * uTime) - delay;
     float flutter = sin(seed * 125.0 + uTime * (3.0 + 3.0 * seed));
     float across = -.10 + flutter * (.05 + 11.0 * delay);
-    vec3 position = garland(clamp(along, 0.0, 1.0), across);
+    vec3 position = unwind(garland(clamp(along, 0.0, 1.0), across), along); position.xz *= 1.+clamp(uScatter,0.,1.)*(.25+.45*seed);
     vec3 p = project(position);
     gl_Position = vec4(p.xy, 0.0, 1.0);
     float light = mix((.35 + .49 * seed) * life, 1.43 + .14 * flutter, head);
@@ -391,7 +398,7 @@ const garlandDustVertex = `#version 300 es
     float beads = step(1.5, aStyle.w);
     float along = fract(aStyle.x + uTime * (.021 + .023 * seed) * (1.0 - beads));
     float across = aStyle.y + .09 * sin(seed * 70.0 + uTime * 2.0);
-    vec3 position = beads > .5 ? beadLine(along, across) : garland(along, across);
+    vec3 position = unwind(beads > .5 ? beadLine(along, across) : garland(along, across), along); position.xz *= 1.+clamp(uScatter,0.,1.)*(.2+.5*seed);
     vec3 p = project(position);
     gl_Position = vec4(p.xy, 0.0, 1.0);
     float glimmer = pow(.5 + .5 * sin(seed * 137.0 + uTime * 2.35 + along * 12.0), 3.6);
@@ -432,9 +439,9 @@ export function createReferenceTreePass(gl){
   lastPalette={dust:bodyDust,silver:body,highlight:light};
   for(const shader of [tree,band,threads]){gl.useProgram(shader.p);f(shader,'uQuality',pixelDensity);}
   const sourceTime=time+12,growth=stage>=7.6?1.2:mix(-.05,1.2,smooth(4.,7.6,stage)),lit=stage>=8.9?1.1:mix(-.02,1.1,smooth(6.3,8.9,stage));
-  function common(s,isRibbon){gl.useProgram(s.p);gl.uniformMatrix4fv(uniform(s,'uMVP'),false,mvp);gl.uniform2f(uniform(s,'uViewYaw'),Math.cos(yaw+Math.PI/2),Math.sin(yaw+Math.PI/2));f(s,'uTime',sourceTime);f(s,'uRotation',12*SETTINGS.rotationSpeed);f(s,'uTreeScale',style.treeScale/100);f(s,'uPixels',pixelScale*WORLD_SCALE/225*style.pointSize/72*style.treeScale/100);f(s,'uBrightness',style.brightness/100*2.6);f(s,'uRibbonWidth',style.ribbonWidth/70);f(s,'uShape',style.shape==='fir'?1:style.shape==='spiral'?2:0);f(s,'uGain',isRibbon?ribbonGain*(1-(scatter||0)):ribbonGain);f(s,'uScatter',scatter||0);const ratio=isRibbon?lineRatio:[1,1,1];v3(s,'uDust',isRibbon?paletteShadow(SETTINGS.dustColor,style.ribbonColor,'#d6edff',SETTINGS.dustColor.map((v,k)=>v*ratio[k])):bodyDust);v3(s,'uSilver',isRibbon?SETTINGS.silverColor.map((v,k)=>v*ratio[k]):body);v3(s,'uWhite',isRibbon?SETTINGS.whiteColor.map((v,k)=>v*ratio[k]):light);v3(s,'uChampagne',SETTINGS.champagneColor.map((v,k)=>v*ratio[k]));f(s,'uLit',lit);f(s,'uTurns',style.ribbonLoops);f(s,'uLaunchLift',0);}
+  function common(s,isRibbon){gl.useProgram(s.p);gl.uniformMatrix4fv(uniform(s,'uMVP'),false,mvp);gl.uniform2f(uniform(s,'uViewYaw'),Math.cos(yaw+Math.PI/2),Math.sin(yaw+Math.PI/2));f(s,'uTime',sourceTime);f(s,'uRotation',12*SETTINGS.rotationSpeed);f(s,'uTreeScale',style.treeScale/100);f(s,'uPixels',pixelScale*WORLD_SCALE/225*style.pointSize/72*style.treeScale/100);f(s,'uBrightness',style.brightness/100*2.6);f(s,'uRibbonWidth',style.ribbonWidth/70);f(s,'uShape',style.shape==='fir'?1:style.shape==='spiral'?2:0);f(s,'uGain',ribbonGain);f(s,'uScatter',scatter||0);const ratio=isRibbon?lineRatio:[1,1,1];v3(s,'uDust',isRibbon?paletteShadow(SETTINGS.dustColor,style.ribbonColor,'#d6edff',SETTINGS.dustColor.map((v,k)=>v*ratio[k])):bodyDust);v3(s,'uSilver',isRibbon?SETTINGS.silverColor.map((v,k)=>v*ratio[k]):body);v3(s,'uWhite',isRibbon?SETTINGS.whiteColor.map((v,k)=>v*ratio[k]):light);v3(s,'uChampagne',SETTINGS.champagneColor.map((v,k)=>v*ratio[k]));f(s,'uLit',lit);f(s,'uTurns',style.ribbonLoops);f(s,'uLaunchLift',0);}
   if(stage>3.8){common(tree,false);f(tree,'uGrowth',growth);v3(tree,'uFestiveRed',SETTINGS.festiveRed);v3(tree,'uFestiveGold',SETTINGS.festiveGold);gl.bindVertexArray(canopy.vao);gl.drawArrays(gl.POINTS,0,canopy.count);}
-  if(ribbonGain>0&&lit>-.02&&(scatter||0)<.22){common(band,true);gl.bindVertexArray(ribbon.vao);gl.drawArrays(gl.TRIANGLE_STRIP,0,ribbon.count);common(threads,true);gl.bindVertexArray(dust.vao);gl.drawArrays(gl.POINTS,0,dust.count);}
+  if(ribbonGain>0&&lit>-.02){common(band,true);gl.bindVertexArray(ribbon.vao);gl.drawArrays(gl.TRIANGLE_STRIP,0,ribbon.count);common(threads,true);gl.bindVertexArray(dust.vao);gl.drawArrays(gl.POINTS,0,dust.count);}
  }
  function dispose(){for(const p of programs)gl.deleteProgram(p);for(const b of buffers)gl.deleteBuffer(b);for(const v of vaos)gl.deleteVertexArray(v);}
  return {draw,update,dispose,stats:()=>({bodyPalette:lastPalette,bodyPoints:canopy.count,garlandPoints:dust.count,source:'圣诞树代码.html'})};
@@ -442,7 +449,8 @@ export function createReferenceTreePass(gl){
 
 export function createReferenceTreeDecor(project,dimensions,view,readStyle){
  let treeDecorAlpha=1;
- function projectScenePoint(camera,x,y,z,aspect,result={}){const style=readStyle(),scale=style.treeScale/100;if(style.shape==='fir'){const factor=.91+.09*Math.cos(y*31);x*=factor;z*=factor;}else if(style.shape==='spiral'){x*=.76;z*=.76;}const p=project(x*WORLD_SCALE*scale,-z*WORLD_SCALE*scale,.88+y*WORLD_SCALE*scale);result.x=p.x;result.y=p.y;result.scale=p.scale*WORLD_SCALE*scale/225;return result;}
+ let decorScatter=0,decorClock=0;
+ function projectScenePoint(camera,x,y,z,aspect,result={}){const style=readStyle(),scale=style.treeScale/100;const s=decorScatter||0;if(s>0.001){const base=Math.hypot(x,z),ang=(base<0.04?decorClock*.7:Math.atan2(z,x))+decorClock*.5*s,rad=base*(1+s*1.85)+s*(base<0.04?1.05:.2);x=Math.cos(ang)*rad;z=Math.sin(ang)*rad;y+=s*(.18+.4*Math.sin(ang*2.+decorClock));}if(style.shape==='fir'){const factor=.91+.09*Math.cos(y*31);x*=factor;z*=factor;}else if(style.shape==='spiral'){x*=.76;z*=.76;}const p=project(x*WORLD_SCALE*scale,-z*WORLD_SCALE*scale,.88+y*WORLD_SCALE*scale);result.x=p.x;result.y=p.y;result.scale=p.scale*WORLD_SCALE*scale/225;return result;}
  function createRadiantStar(topColor,topGlow) {
   const random = seededRandom(48151);
   const metal = document.createElement('canvas');
@@ -1077,10 +1085,10 @@ function createChristmasDecor(bodyColor) {
 
 
  let baubles,decor,decorKey='',star,starKey='';
- return function draw(context,time,stage,scatter=0){const style=readStyle();if(style.treeModel!=='spruce')return;if(style.bodyColor!==decorKey){decorKey=style.bodyColor;baubles=createVintageBaubles(decorKey);decor=createChristmasDecor(decorKey);}const camera={orientation:[Math.cos(view().yaw+Math.PI/2),Math.sin(view().yaw+Math.PI/2)]};const shown=1-Math.max(0,Math.min(1,scatter||0));
-  if(stage>7.6&&shown>.04){context.save();treeDecorAlpha=smooth(7.6,8.7,stage)*shown;baubles(context,time+12,camera);decor(context,time+12,camera);context.restore();
+ return function draw(context,time,stage,scatter=0){const style=readStyle();if(style.treeModel!=='spruce')return;if(style.bodyColor!==decorKey){decorKey=style.bodyColor;baubles=createVintageBaubles(decorKey);decor=createChristmasDecor(decorKey);}decorScatter=Math.max(0,Math.min(1,scatter||0));decorClock=time+12;const camera={orientation:[Math.cos(view().yaw+Math.PI/2),Math.sin(view().yaw+Math.PI/2)]};
+  if(stage>7.6){context.save();treeDecorAlpha=smooth(7.6,8.7,stage);baubles(context,time+12,camera);decor(context,time+12,camera);context.restore();
   }
-  if(style.topper==='star'&&stage>8.2&&shown>.04){const key=style.topperColor+':'+style.topperGlow;if(key!==starKey){starKey=key;star=createRadiantStar(style.topperColor,style.topperGlow);}context.save();treeDecorAlpha=smooth(8.2,9.4,stage)*shown;star(context,time+12,{x:0,y:TREE_HEIGHT,z:0,radius:.12*style.topperSize/75,light:1,roll:0,yaw:Math.sin(time*.33)*.10},camera);context.restore();}
+  if(style.topper==='star'&&stage>8.2){const key=style.topperColor+':'+style.topperGlow;if(key!==starKey){starKey=key;star=createRadiantStar(style.topperColor,style.topperGlow);}context.save();treeDecorAlpha=smooth(8.2,9.4,stage);star(context,time+12,{x:0,y:TREE_HEIGHT,z:0,radius:.12*style.topperSize/75,light:1,roll:0,yaw:Math.sin(time*.33)*.10},camera);context.restore();}
  };
 }
 
