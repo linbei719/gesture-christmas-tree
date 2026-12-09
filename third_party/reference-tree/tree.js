@@ -180,13 +180,6 @@ const cameraGLSL = `
     float lift=position.y+s*(.12+.75*sin(seed*11.+uTime*.85));
     return vec3(cos(spin)*radius,lift,sin(spin)*radius);
   }
-  vec3 unwind(vec3 position, float along){
-    float s=clamp(uScatter,0.,1.);
-    float spin=atan(position.z,position.x)+s*(uTime*.7+along*1.6);
-    float radius=length(position.xz)*mix(1.,2.6,s)+s*.16;
-    float lift=position.y+sin(along*TAU*2.5+uTime*.9)*s*.42;
-    return vec3(cos(spin)*radius,lift,sin(spin)*radius);
-  }
 `;
 const pointFragment = `#version 300 es
   precision highp float;
@@ -315,7 +308,7 @@ const garlandVertex = `#version 300 es
   ${garlandGLSL}
 
   void main() {
-    vec3 position = unwind(garland(aRibbon.x, aRibbon.y), aRibbon.x);
+    vec3 position = garland(aRibbon.x, aRibbon.y);
     gl_Position = vec4(project(position).xy, 0.0, 1.0);
     vAlong = aRibbon.x;
     vAcross = aRibbon.y;
@@ -377,7 +370,7 @@ const garlandDustVertex = `#version 300 es
     float along = fract(aStyle.x + uFlowSpeed * uTime) - delay;
     float flutter = sin(seed * 125.0 + uTime * (3.0 + 3.0 * seed));
     float across = -.10 + flutter * (.05 + 11.0 * delay);
-    vec3 position = unwind(garland(clamp(along, 0.0, 1.0), across), along); position.xz *= 1.+clamp(uScatter,0.,1.)*(.25+.45*seed);
+    vec3 position = garland(clamp(along, 0.0, 1.0), across);
     vec3 p = project(position);
     gl_Position = vec4(p.xy, 0.0, 1.0);
     float light = mix((.35 + .49 * seed) * life, 1.43 + .14 * flutter, head);
@@ -398,7 +391,7 @@ const garlandDustVertex = `#version 300 es
     float beads = step(1.5, aStyle.w);
     float along = fract(aStyle.x + uTime * (.021 + .023 * seed) * (1.0 - beads));
     float across = aStyle.y + .09 * sin(seed * 70.0 + uTime * 2.0);
-    vec3 position = unwind(beads > .5 ? beadLine(along, across) : garland(along, across), along); position.xz *= 1.+clamp(uScatter,0.,1.)*(.2+.5*seed);
+    vec3 position = beads > .5 ? beadLine(along, across) : garland(along, across);
     vec3 p = project(position);
     gl_Position = vec4(p.xy, 0.0, 1.0);
     float glimmer = pow(.5 + .5 * sin(seed * 137.0 + uTime * 2.35 + along * 12.0), 3.6);
