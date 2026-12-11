@@ -105,3 +105,4 @@ body[data-scene=tree]{background:#040306}
 .share-dialog{max-width:36rem;width:calc(100% - 32px)}
 .share-dialog p{font-size:14px;line-height:1.75;margin:0 0 12px}
 .share-dialog button.primary{background:#302a32;color:#f6f4f0;border-radius:6px;margin-top:4px}
+.share-page :is(.dock,#editor,#save-menu,#preview-btn,#exit-preview,#edit-btn,#save-menu-btn){display:none!important}
