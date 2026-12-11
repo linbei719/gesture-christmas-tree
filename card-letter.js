@@ -3,7 +3,7 @@ import {renderSlotImage} from './third_party/christmas-cards/upstream/src/lib/ca
 import {SLOTS} from './third_party/christmas-cards/upstream/src/lib/card/slots.ts';
 export async function drawCardSlotsOnSheet(canvas, card) {
   const ctx=canvas.getContext('2d'),w=canvas.width,h=canvas.height;
-  const values={greeting:card.recipient||'你',body:[card.title,card.message].filter(Boolean).join('\n\n'),signature:card.sender||''};
+  const values={greeting:card.recipient||'你',body:card.letterUsesMessageOnly?card.message:[card.title,card.message].filter(Boolean).join('\n\n'),signature:card.sender||''};
   for(const slot of ['greeting','body','signature']){
     if(!values[slot])continue;
     const {canvas:ink}=await renderSlotImage(values[slot],slot,'hand-zh','#2b2623',w/h);

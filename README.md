@@ -2,6 +2,8 @@
 
 这个仓库用 [SteinaGate/dear-you](https://github.com/SteinaGate/dear-you) 换掉了原来的花瓣手势树。页面仍由 GitHub Actions 发布到 `https://linbei719.github.io/gesture-christmas-tree/`，资源走相对路径，可以放在 `/gesture-christmas-tree/` 下面。
 
+可编辑页是站点根目录。纯分享页在 `share/`，对方只能拆信、读贺卡、看树、重播、转动，并用手势。这一版没有照片，用的是默认贺卡文字。以后不想复制整站时，给 `share/?card=名字` 配上 `share/cards/名字.json` 即可换文字，以后也可以在同一份 JSON 里放照片。
+
 手势沿用本仓库以前的 MediaPipe 设定：握拳聚成树，张开手掌散开，捏合看照片。模型、wasm 和 tasks-vision 在 `vendor/mediapipe/`，页面运行时不再请求 Google、jsDelivr 或 unpkg。点右下角「开启手势」后，预览小窗可以拖走，并且会躲开标题。捏合看到的照片画在画面中央，转动或拉近镜头之后仍留在屏幕上。
 
 赠送版 HTML 会把文字和照片嵌进去。对方打开的是你的内容，不是空模板。这个静态站点不能替你保存上传的文件，所以不能生成一个让另一台手机扫开就看到照片的二维码。保存菜单里的「二维码」写了原因，以及阿里云 OSS、腾讯云 COS、七牛，或带服务端密钥的 Cloudflare Worker / LeanCloud 这些做法。不要把密钥放进这个公开仓库。

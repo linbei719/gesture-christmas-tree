@@ -1,5 +1,7 @@
 (() => {
   'use strict';
+  const assetRoot = document.querySelector('meta[name="winter-asset-root"]')?.getAttribute('content') || '';
+  const asset = path => new URL(assetRoot + path, document.baseURI).href;
   const WASM_BASE = 'vendor/mediapipe/tasks-vision/wasm';
   const MODEL_PATH = 'vendor/mediapipe/models/hand_landmarker.task';
   const BUNDLE_PATH = 'vendor/mediapipe/tasks-vision/vision_bundle.js';
@@ -137,10 +139,10 @@
       button.disabled = true;
       say('正在加载手势模型');
       try {
-        const bundle = new URL(BUNDLE_PATH, document.baseURI).href;
+        const bundle = asset(BUNDLE_PATH);
         const vision = await import(bundle);
-        const files = await vision.FilesetResolver.forVisionTasks(new URL(WASM_BASE, document.baseURI).href);
-        const model = new URL(MODEL_PATH, document.baseURI).href;
+        const files = await vision.FilesetResolver.forVisionTasks(asset(WASM_BASE));
+        const model = asset(MODEL_PATH);
         const options = { baseOptions: { modelAssetPath: model, delegate: 'GPU' }, runningMode: 'VIDEO', numHands: 1 };
         try { handLandmarker = await vision.HandLandmarker.createFromOptions(files, options); }
         catch { handLandmarker = await vision.HandLandmarker.createFromOptions(files, { ...options, baseOptions: { ...options.baseOptions, delegate: 'CPU' } }); }

@@ -61,6 +61,18 @@ const site = path.join(here, 'dist');
 fs.mkdirSync(site,{recursive:true});
 fs.copyFileSync(releaseFile,path.join(site,'index.html'));
 fs.copyFileSync(path.join(root,'圣诞树-独立版.html'),path.join(site,'tree.html'));
+const shareDir=path.join(site,'share');
+fs.mkdirSync(path.join(shareDir,'cards'),{recursive:true});
+const shareSeed={version:2,mode:'gift',draftId:'share',musicPreference:true,state:{...require('./presets/display.json'),music:true,photos:[],recipient:'彭彭宝贝',title:'圣诞快乐',letterUsesMessageOnly:true,message:'非常感谢你这么久的陪伴\n非常幸运能够遇到你，\n圣诞快乐，\n想和你一起，\n度过这个冬天。'}};
+let shareHTML=releaseHTML
+  .replace('<head><meta charset="utf-8">','<head><meta charset="utf-8"><meta name="winter-asset-root" content="../">')
+  .replace('<body data-scene="tree">','<body data-scene="card" data-share="1" class="gift-mode gift-running share-page">')
+  .replace('id="tree-scene" class="tree-scene"','id="tree-scene" class="tree-scene" hidden')
+  .replace('id="card-scene" class="card-scene" aria-label="纸雕贺卡" hidden','id="card-scene" class="card-scene" aria-label="纸雕贺卡"')
+  .replace('id="envelope-scene" class="envelope-scene" aria-label="火漆信封" hidden','id="envelope-scene" class="envelope-scene" aria-label="火漆信封"');
+shareHTML=shareHTML.replace(dataPattern,(_,start,_data,end)=>start+safe(shareSeed)+end);
+fs.writeFileSync(path.join(shareDir,'index.html'),shareHTML);
+fs.writeFileSync(path.join(shareDir,'cards','README.txt'),'以后每位收件人放一个 JSON，例如 cards/friend.json，链接用 share/?card=friend。文件可包含 title、message、recipient、sender、date，以后也可以包含 photos。不要把密钥写进仓库。\n');
 for(const file of ['LICENSE','THIRD_PARTY_NOTICES.txt'])fs.copyFileSync(path.join(here,file),path.join(site,file));
 fs.cpSync(path.join(here,'vendor'),path.join(site,'vendor'),{recursive:true});
 console.log('Built standalone website: dist/index.html, dist/tree.html and dist/vendor');

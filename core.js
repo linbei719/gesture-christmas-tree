@@ -13,7 +13,7 @@ var WinterCore = (() => {
     light: '#e8b6d3', bodyColor:'#f5e8f3', pointSize:72, brightness:100, glow:48,
     ribbon:true, ribbonColor:'#eeb9d5',ribbonWidth:70,ribbonLoops:4.85,ribbonGlow:75,
     topper:'star',topperColor:'#ffe7a5',topperSize:75,topperGlow:65,speed:100,
-    ornaments:44, snow:100, rotate:true, music:true, photos:[],treeModel:'spruce',treeScale:100,...referenceTreeDefaults,...sceneDefaults
+    ornaments:44, snow:100, rotate:true, music:true, photos:[],letterUsesMessageOnly:false,treeModel:'spruce',treeScale:100,...referenceTreeDefaults,...sceneDefaults
   };
   const presetEnvironment=Object.fromEntries(Object.entries(sceneDefaults).filter(([k])=>!['sceneZoom','sceneTilt'].includes(k)));
   const scenePresets={
@@ -59,6 +59,7 @@ var WinterCore = (() => {
     out.groundMode=['snow','motes'].includes(s.groundMode)?s.groundMode:'snow';
     out.treeModel='spruce';
     out.photos = (Array.isArray(s.photos) ? s.photos : []).slice(0,6).filter(p => p && typeof p.data === 'string' && /^data:image\/(jpeg|png|webp);base64,[a-z\d+/=]+$/i.test(p.data) && p.data.length <= 1800000).map(p => ({ data: p.data, caption: text(p.caption,24) }));
+    out.letterUsesMessageOnly = s.letterUsesMessageOnly === true;
     if(includeLooks){out.treeLooks={};for(const model of ['spruce','ribbon']){const saved=s.treeLooks&&typeof s.treeLooks[model]==='object'?s.treeLooks[model]:null;const look=normalize(saved||{...defaults,...(model==='spruce'?referenceTreeDefaults:ribbonTreeDefaults)},false);out.treeLooks[model]=Object.fromEntries(treeLookKeys.map(k=>[k,look[k]]));}out.treeLooks[out.treeModel]=Object.fromEntries(treeLookKeys.map(k=>[k,out[k]]));}
     return out;
   }
