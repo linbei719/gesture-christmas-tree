@@ -28,13 +28,6 @@ const camera=`const cameraGLSL = \`
     float lift=position.y+s*(.12+.75*sin(seed*11.+uTime*.85));
     return vec3(cos(spin)*radius,lift,sin(spin)*radius);
   }
-  vec3 unwind(vec3 position, float along){
-    float s=clamp(uScatter,0.,1.);
-    float spin=atan(position.z,position.x)+s*(uTime*.7+along*1.6);
-    float radius=length(position.xz)*mix(1.,2.6,s)+s*.16;
-    float lift=position.y+sin(along*TAU*2.5+uTime*.9)*s*.42;
-    return vec3(cos(spin)*radius,lift,sin(spin)*radius);
-  }
 \`;
 `;
 shaders=camera+shaders.slice(shaders.indexOf('const pointFragment = `'));
@@ -48,9 +41,6 @@ shaders=change(shaders,'    gl_PointSize = max(.85, uPixels * p.z * mix(.93 + 2.
 shaders=change(shaders,'    gl_PointSize = max(.9, uPixels * p.z * (.80 + 1.48 * seed));','    float pixelSize=uPixels*p.z*(.80+1.48*seed);gl_PointSize=max(uQuality,pixelSize);');
 shaders=change(shaders,'    vColor = color * light * visiblePart(along) * frontLight(position, along);','    vColor = color * light * visiblePart(along) * frontLight(position, along)*uGain*min(1.,pow(pixelSize/uQuality,2.));');
 shaders=change(shaders,'      position.y += sin(gather * 3.14159265) * (.019 + .069 * seed);\n    }\n    vec3 p = project(position);','      position.y += sin(gather * 3.14159265) * (.019 + .069 * seed);\n    }\n    float decor=step(.5,aStyle.w)*(1.-step(2.5,aStyle.w))+step(3.5,aStyle.w);\n    if(decor>.5) position=flyApart(position, seed);\n    vec3 p = project(position);');
-shaders=change(shaders,'    vec3 position = garland(aRibbon.x, aRibbon.y);','    vec3 position = unwind(garland(aRibbon.x, aRibbon.y), aRibbon.x);');
-shaders=change(shaders,'    vec3 position = garland(clamp(along, 0.0, 1.0), across);','    vec3 position = unwind(garland(clamp(along, 0.0, 1.0), across), along); position.xz *= 1.+clamp(uScatter,0.,1.)*(.25+.45*seed);');
-shaders=change(shaders,'    vec3 position = beads > .5 ? beadLine(along, across) : garland(along, across);','    vec3 position = unwind(beads > .5 ? beadLine(along, across) : garland(along, across), along); position.xz *= 1.+clamp(uScatter,0.,1.)*(.2+.5*seed);');
 let decorations=section('function createRadiantStar()','// The same projection and timeline')+section('function createVintageBaubles()','/*\nCopyright 2024 The Pinyon Project Authors');
 decorations=change(decorations,'function createRadiantStar()','function createRadiantStar(topColor,topGlow)');
 decorations=change(decorations,'  return function drawRadiantStar(context, time, star, camera) {',`  for(const sprite of [metal,corona]){const ctx=sprite.getContext('2d'),pixels=ctx.getImageData(0,0,sprite.width,sprite.height),tone=colorRatio(topColor,'#d8f8ff');for(let i=0;i<pixels.data.length;i+=4)for(let k=0;k<3;k++)pixels.data[i+k]*=tone[k];ctx.putImageData(pixels,0,0);}
