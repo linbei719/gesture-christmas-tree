@@ -63,7 +63,7 @@ fs.copyFileSync(releaseFile,path.join(site,'index.html'));
 fs.copyFileSync(path.join(root,'圣诞树-独立版.html'),path.join(site,'tree.html'));
 const shareDir=path.join(site,'share');
 fs.mkdirSync(path.join(shareDir,'cards'),{recursive:true});
-const shareSeed={version:2,mode:'gift',draftId:'share',musicPreference:true,state:{...require('./presets/display.json'),music:true,photos:[],recipient:'彭彭宝贝',title:'圣诞快乐',letterUsesMessageOnly:true,message:'非常感谢你这么久的陪伴，\n非常幸运能够遇到你，\n圣诞快乐，\n想和你一起，\n度过这个冬天。'}};
+const shareSeed={version:2,mode:'gift',draftId:'share',musicPreference:true,state:{...require('./presets/display.json'),music:true,photos:[],recipient:'彭彭宝贝',title:'圣诞快乐',letterUsesMessageOnly:true,message:'非常感谢你这么久的陪伴\n非常幸运能够遇到你，\n圣诞快乐，\n想和你一起，\n度过这个冬天。'}};
 let shareHTML=releaseHTML
   .replace('<head><meta charset="utf-8">','<head><meta charset="utf-8"><meta name="winter-asset-root" content="../">')
   .replace('<body data-scene="tree">','<body data-scene="card" data-share="1" class="gift-mode gift-running share-page">')
