@@ -111,6 +111,25 @@ longwangHTML=applyXiaoxiMusic(longwangHTML);
   longwangHTML=longwangHTML.replace(from,()=>to);
 }
 fs.writeFileSync(path.join(longwangDir,'index.html'),longwangHTML);
+// 林家堡大小姐纯分享页 share/linjiabao/：贺卡两行写「没想到吧！我又华回来了～」「林家堡大小姐圣诞快乐🎄」，不加 Dear、不加贴纸；音乐与小熙/龙王页相同（同一首 MP3，淡入淡出循环）。树上按用户发送顺序挂六张照片。
+const linjiabaoDir=path.join(shareDir,'linjiabao');
+fs.mkdirSync(linjiabaoDir,{recursive:true});
+const linjiabaoSeed={version:2,mode:'gift',draftId:'share-linjiabao',musicPreference:true,state:{...require('./presets/display.json'),music:true,photos:[1,2,3,4,5,6].map(n=>({data:'data:image/jpeg;base64,'+fs.readFileSync(path.join(here,'assets','linjiabao-photos',n+'.jpg')).toString('base64'),caption:''})),recipient:'',title:'圣诞快乐',letterUsesMessageOnly:true,hideGreeting:true,message:'没想到吧！我又华回来了～\n林家堡大小姐圣诞快乐🎄'}};
+let linjiabaoHTML=shareHTML.replace('content="../"','content="../../"');
+linjiabaoHTML=linjiabaoHTML.replace(dataPattern,(_,start,_data,end)=>start+safe(linjiabaoSeed)+end);
+linjiabaoHTML=applyXiaoxiMusic(linjiabaoHTML);
+{
+  const from="const songPage=seed.draftId==='share-xiaoxi';", to="const songPage=seed.draftId==='share-linjiabao';";
+  if(linjiabaoHTML.split(from).length!==2)throw Error('林家堡音乐页面判断目标不唯一');
+  linjiabaoHTML=linjiabaoHTML.replace(from,()=>to);
+}
+// 贺卡两行较长：原排版会把行尾的「～」和「🎄」挤到下一行。这一页只按用户写的换行分行，放不下时整体缩小字号，保持正好两行。
+{
+  const from='f=s?Z0(i,d,t):[i.replace(/\\r?\\n/g," ")]', to='f=s?i.split(/\\r?\\n/):[i.replace(/\\r?\\n/g," ")]';
+  if(linjiabaoHTML.split(from).length!==2)throw Error('林家堡贺卡分行目标不唯一');
+  linjiabaoHTML=linjiabaoHTML.replace(from,()=>to);
+}
+fs.writeFileSync(path.join(linjiabaoDir,'index.html'),linjiabaoHTML);
 fs.writeFileSync(path.join(shareDir,'cards','README.txt'),'以后每位收件人放一个 JSON，例如 cards/friend.json，链接用 share/?card=friend。文件可包含 title、message、recipient、sender、date，以后也可以包含 photos。不要把密钥写进仓库。\n');
 for(const file of ['LICENSE','THIRD_PARTY_NOTICES.txt'])fs.copyFileSync(path.join(here,file),path.join(site,file));
 fs.cpSync(path.join(here,'vendor'),path.join(site,'vendor'),{recursive:true});
