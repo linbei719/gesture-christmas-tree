@@ -26,7 +26,7 @@ export class CardHost {
     const state=this.readState();this.wanted=state.cover;
     if(!this.artData.layouts[this.wanted]){this.stage.classList.remove('gl-ready');this.engine?.setActive(false);return;}
     if(this.key===this.wanted&&this.engine){
-      const textKey=JSON.stringify([state.recipient,state.title,state.message,state.sender,state.date]);
+      const textKey=JSON.stringify([state.recipient,state.title,state.message,state.sender,state.date,state.hideGreeting,state.letterSticker]);
       if(this.textKey!==textKey){this.textKey=textKey;clearTimeout(this.textTimer);this.textTimer=setTimeout(()=>this.engine?.updateCard(this.readState()),40);}
       this.engine.setPaperDepth(state.paperDepth);
       this.stage.classList.add('gl-ready');this.engine.setActive(this.active);
