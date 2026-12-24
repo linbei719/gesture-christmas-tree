@@ -91,6 +91,26 @@ xiaoxiHTML=applyXiaoxiMusic(xiaoxiHTML);
 fs.writeFileSync(path.join(xiaoxiDir,'index.html'),xiaoxiHTML);
 fs.mkdirSync(path.join(site,'audio'),{recursive:true});
 fs.copyFileSync(path.join(here,'assets','xiaoxi-music.mp3'),path.join(site,'audio','xiaoxi-music.mp3'));
+// 龙王纯分享页 share/longwang/：贺卡写「龙王在圣诞树前转圈圈~~」并贴上 Q 版小龙；音乐与小熙页相同（同一首 MP3，淡入淡出循环）。树上按用户发送顺序挂六张照片。
+const longwangDir=path.join(shareDir,'longwang');
+fs.mkdirSync(longwangDir,{recursive:true});
+const longwangDragon='data:image/png;base64,'+fs.readFileSync(path.join(here,'assets','longwang-dragon.png')).toString('base64');
+const longwangSeed={version:2,mode:'gift',draftId:'share-longwang',musicPreference:true,state:{...require('./presets/display.json'),music:true,photos:[1,2,3,4,5,6].map(n=>({data:'data:image/jpeg;base64,'+fs.readFileSync(path.join(here,'assets','longwang-photos',n+'.jpg')).toString('base64'),caption:''})),recipient:'',title:'圣诞快乐',letterUsesMessageOnly:true,hideGreeting:true,message:'龙王在圣诞树前转圈圈~~',letterSticker:longwangDragon}};
+let longwangHTML=shareHTML.replace('content="../"','content="../../"');
+longwangHTML=longwangHTML.replace(dataPattern,(_,start,_data,end)=>start+safe(longwangSeed)+end);
+longwangHTML=applyXiaoxiMusic(longwangHTML);
+{
+  const from="const songPage=seed.draftId==='share-xiaoxi';", to="const songPage=seed.draftId==='share-longwang';";
+  if(longwangHTML.split(from).length!==2)throw Error('龙王音乐页面判断目标不唯一');
+  longwangHTML=longwangHTML.replace(from,()=>to);
+}
+{
+  const from="o=n*.52,l=r*.4,c=Math.min(o/a.width,l/a.height),h=a.width*c,p=a.height*c;t.drawImage(a,(n-h)/2,r*.52,h,p)";
+  const to="o=n*.86,l=r*.62,c=Math.min(o/a.width,l/a.height),h=a.width*c,p=a.height*c;t.drawImage(a,(n-h)/2,r*.36,h,p)";
+  if(longwangHTML.split(from).length!==2)throw Error('龙王贴纸尺寸目标不唯一');
+  longwangHTML=longwangHTML.replace(from,()=>to);
+}
+fs.writeFileSync(path.join(longwangDir,'index.html'),longwangHTML);
 fs.writeFileSync(path.join(shareDir,'cards','README.txt'),'以后每位收件人放一个 JSON，例如 cards/friend.json，链接用 share/?card=friend。文件可包含 title、message、recipient、sender、date，以后也可以包含 photos。不要把密钥写进仓库。\n');
 for(const file of ['LICENSE','THIRD_PARTY_NOTICES.txt'])fs.copyFileSync(path.join(here,file),path.join(site,file));
 fs.cpSync(path.join(here,'vendor'),path.join(site,'vendor'),{recursive:true});
