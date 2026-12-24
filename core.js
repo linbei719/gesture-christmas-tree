@@ -60,6 +60,8 @@ var WinterCore = (() => {
     out.treeModel='spruce';
     out.photos = (Array.isArray(s.photos) ? s.photos : []).slice(0,6).filter(p => p && typeof p.data === 'string' && /^data:image\/(jpeg|png|webp);base64,[a-z\d+/=]+$/i.test(p.data) && p.data.length <= 1800000).map(p => ({ data: p.data, caption: text(p.caption,24) }));
     out.letterUsesMessageOnly = s.letterUsesMessageOnly === true;
+    out.hideGreeting = s.hideGreeting === true;
+    out.letterSticker = (typeof s.letterSticker === 'string' && /^data:image\/(jpeg|png|webp);base64,[a-z\d+/=]+$/i.test(s.letterSticker) && s.letterSticker.length <= 1800000) ? s.letterSticker : '';
     if(includeLooks){out.treeLooks={};for(const model of ['spruce','ribbon']){const saved=s.treeLooks&&typeof s.treeLooks[model]==='object'?s.treeLooks[model]:null;const look=normalize(saved||{...defaults,...(model==='spruce'?referenceTreeDefaults:ribbonTreeDefaults)},false);out.treeLooks[model]=Object.fromEntries(treeLookKeys.map(k=>[k,look[k]]));}out.treeLooks[out.treeModel]=Object.fromEntries(treeLookKeys.map(k=>[k,out[k]]));}
     return out;
   }
